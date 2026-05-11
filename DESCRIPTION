@@ -1,0 +1,22 @@
+Package: lasi
+Title: Query LASI Wave 1 Unit-Level Microdata via DuckDB and Parquet
+Version: 0.1.0
+Authors@R: person("Saket", "Choudhary", role = c("aut", "cre"),
+                   email = "saketkc@gmail.com")
+Description: Interface to LASI (Longitudinal Ageing Study in India) Wave 1
+    unit-level microdata stored as Parquet files. Uses DuckDB as the query
+    engine with helper functions for variable labels, value labels, pre-joined
+    views, and survey-weighted analysis.
+License: MIT + file LICENSE
+URL: https://saketkc.github.io/lasi/, https://github.com/saketkc/lasi
+BugReports: https://github.com/saketkc/lasi/issues
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+VignetteBuilder: knitr
+Imports: DBI, duckdb, dplyr, dbplyr, arrow, haven, tibble, rlang, cli,
+        ggplot2, scales
+Suggests: consumptionsurveyindia, sf, survey, DT, knitr, rmarkdown,
+        patchwork, broom, tidyr, testthat (>= 3.0.0), withr
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.0.0
+RoxygenNote: 7.3.2
