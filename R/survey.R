@@ -37,11 +37,11 @@
 #' @examples
 #' \dontrun{
 #' chronic <- lasi_domain(con, "chronic_conditions", decode = FALSE) |>
-#'   dplyr::filter(!is.na(ht201)) |>
+#'   dplyr::filter(!is.na(ht002)) |>
 #'   dplyr::collect()
 #'
 #' design <- lasi_svydesign(chronic, weight_level = "india")
-#' survey::svymean(~ I(ht201 == 1), design, na.rm = TRUE)
+#' survey::svymean(~ I(ht002 == 1), design, na.rm = TRUE)
 #' }
 lasi_svydesign <- function(df, weight_level = c("india", "state")) {
   rlang::check_installed("survey", reason = "for survey-weighted analysis")

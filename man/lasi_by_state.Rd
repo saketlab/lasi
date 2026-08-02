@@ -22,7 +22,7 @@ state name labels.
 lasi_domain(con, "chronic_conditions", decode = FALSE) |>
   lasi_by_state() |>
   dplyr::summarise(
-    pct_hypertension = mean(as.integer(ht201 == 1), na.rm = TRUE),
+    pct_hypertension = mean(as.integer(ht002 == 1), na.rm = TRUE),
     n = dplyr::n()
   ) |>
   dplyr::collect()

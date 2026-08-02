@@ -1,0 +1,37 @@
+url: https://lasi.saketlab.org
+
+template:
+  bootstrap: 5
+  light-switch: true
+  bslib:
+    primary: "#1B4F8A"
+    font_scale: 1.0
+    base_font:
+      google: "Source Sans 3"
+    code_font:
+      google: "JetBrains Mono"
+
+home:
+  title: "lasi: R package for LASI Wave 1 microdata"
+  description: "Query Longitudinal Ageing Study in India (LASI) Wave 1 unit-level microdata in R via DuckDB and Parquet. Survey weights, variable labels, and 11 curated research domains."
+
+navbar:
+  structure:
+    left: [intro, reference, articles]
+    right: [search, github, lightswitch]
+  components:
+    github:
+      icon: fa-github
+      href: https://github.com/saketlab/lasi
+      aria-label: GitHub
+
+reference:
+  - title: All functions
+    contents:
+      - has_concept("main")
+      - -has_concept("internal")
+
+footer:
+  structure:
+    left: developed_by
+    right: built_with

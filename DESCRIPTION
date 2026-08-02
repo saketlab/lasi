@@ -5,10 +5,7 @@ Authors@R: person("Saket", "Choudhary", role = c("aut", "cre"),
                    email = "saketkc@gmail.com",
                    comment = c(ORCID = "0000-0001-5202-7633"))
 Description: Query LASI (Longitudinal Ageing Study in India) Wave 1
-    unit-level microdata (73,396 adults aged 45+, 2017-18) stored as Parquet
-    files. Uses DuckDB as the query engine with variable/value label decoding,
-    pre-joined SQL views, curated research domains, and survey-weighted
-    analysis via the survey package.
+    unit-level microdata.
 License: MIT + file LICENSE
 URL: https://lasi.saketlab.org, https://github.com/saketlab/lasi
 BugReports: https://github.com/saketlab/lasi/issues
@@ -17,8 +14,8 @@ Roxygen: list(markdown = TRUE)
 VignetteBuilder: knitr
 Imports: DBI, duckdb, dplyr, dbplyr, arrow, haven, tibble, rlang, cli,
         ggplot2, scales
-Suggests: consumptionsurveyindia, sf, survey, DT, knitr, rmarkdown,
-        patchwork, broom, tidyr, testthat (>= 3.0.0), withr
+Suggests: consumptionsurveyindia, varunayan, sf, survey, DT, knitr,
+        rmarkdown, patchwork, broom, tidyr, testthat (>= 3.0.0), withr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.0.0
 RoxygenNote: 7.3.2

@@ -6,23 +6,23 @@
 \alias{lasi-package}
 \title{lasi: Query LASI Wave 1 Unit-Level Microdata via DuckDB and Parquet}
 \description{
-Provides a lightweight interface to LASI (Longitudinal Ageing Study in India) Wave 1 unit-level microdata stored as Parquet files. Uses DuckDB as the query engine and exposes labelled survey variables through helper functions for variable and value label lookup.
+Query LASI (Longitudinal Ageing Study in India) Wave 1 unit-level microdata (73,396 adults aged 45+, 2017-18) stored as Parquet files. Uses DuckDB as the query engine with variable/value label decoding, pre-joined SQL views, curated research domains, and survey-weighted analysis via the survey package.
 }
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://saketkc.github.io/lasi/}
-  \item \url{https://github.com/saketkc/lasi}
-  \item Report bugs at \url{https://github.com/saketkc/lasi/issues}
+  \item \url{https://lasi.saketlab.org}
+  \item \url{https://github.com/saketlab/lasi}
+  \item Report bugs at \url{https://github.com/saketlab/lasi/issues}
 }
 
 }
 \author{
-\strong{Maintainer}: Saket Choudhary \email{saketkc@gmail.com}
+\strong{Maintainer}: Saket Choudhary \email{saketkc@gmail.com} (\href{https://orcid.org/0000-0001-5202-7633}{ORCID})
 
 Authors:
 \itemize{
-  \item Saket Choudhary \email{saketkc@gmail.com}
+  \item Saket Choudhary \email{saketkc@gmail.com} (\href{https://orcid.org/0000-0001-5202-7633}{ORCID})
 }
 
 }

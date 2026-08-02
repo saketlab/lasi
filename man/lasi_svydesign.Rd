@@ -51,10 +51,10 @@ fail on single-PSU strata.
 \examples{
 \dontrun{
 chronic <- lasi_domain(con, "chronic_conditions", decode = FALSE) |>
-  dplyr::filter(!is.na(ht201)) |>
+  dplyr::filter(!is.na(ht002)) |>
   dplyr::collect()
 
 design <- lasi_svydesign(chronic, weight_level = "india")
-survey::svymean(~ I(ht201 == 1), design, na.rm = TRUE)
+survey::svymean(~ I(ht002 == 1), design, na.rm = TRUE)
 }
 }

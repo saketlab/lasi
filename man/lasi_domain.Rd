@@ -2,7 +2,7 @@
 % Please edit documentation in R/domains.R
 \name{lasi_domain}
 \alias{lasi_domain}
-\title{Get a pre-selected variable set for a research domain}
+\title{Get a variable set for a research domain}
 \usage{
 lasi_domain(con, domain, decode = TRUE)
 }
@@ -19,7 +19,7 @@ returns a lazy \code{tbl_dbi} with raw numeric codes.}
 with \verb{_label} columns.
 }
 \description{
-Returns a tbl with the key variables for a topic area. \code{decode = TRUE}
+Returns a tbl with the relevant variables for a topic area. \code{decode = TRUE}
 (default) collects and adds \verb{_label} columns for factor variables.
 \code{decode = FALSE} returns a lazy \code{tbl_dbi} for grouped summaries.
 }
@@ -29,9 +29,9 @@ directly to \code{\link[=lasi_svydesign]{lasi_svydesign()}}.
 }
 \examples{
 \dontrun{
-# Chronic conditions prevalence
+# Hypertension prevalence
 lasi_domain(con, "chronic_conditions", decode = FALSE) |>
-  dplyr::filter(ht201 == 1) |>
+  dplyr::filter(ht002 == 1) |>
   dplyr::count() |>
   dplyr::collect()
 }
