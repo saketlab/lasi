@@ -128,7 +128,7 @@ lasi_download_documents <- function(dest, docs = NULL, overwrite = FALSE) {
   }
   out <- tibble::tibble(
     doc = selected$doc,
-    path = paths,
+    path = normalizePath(paths, mustWork = FALSE),
     downloaded = downloaded,
     size_mb = round(as.numeric(file.size(paths)) / 2^20, 2)
   )
