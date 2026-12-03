@@ -4,7 +4,7 @@
 \alias{lasi_decode}
 \title{Decode a numeric variable to its value labels}
 \usage{
-lasi_decode(df, con, variable, table, suffix = "_label")
+lasi_decode(df, con, variable, table, suffix = "_label", overwrite = FALSE)
 }
 \arguments{
 \item{df}{A collected data frame \strong{or} a lazy \code{tbl_dbi} from DuckDB.}
@@ -16,6 +16,9 @@ lasi_decode(df, con, variable, table, suffix = "_label")
 \item{table}{Table name used to look up the correct value labels.}
 
 \item{suffix}{Suffix appended to the new column name. Default \code{"_label"}.}
+
+\item{overwrite}{If \code{TRUE}, replace an existing \verb{<variable><suffix>} column.
+Default \code{FALSE}.}
 }
 \value{
 \code{df} with an additional \verb{<variable>_label} column. If \code{df} was lazy,

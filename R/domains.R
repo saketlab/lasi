@@ -9,8 +9,12 @@
 LASI_DOMAINS <- list(
   demographics = list(
     view = "individual",
+    decode_table = "individual",
+    category = "Demographics & socioeconomic",
+    description = "Sex, age, schooling, literacy, marital status, religion, caste, MPCE quintile, and living arrangements.",
     vars = c(
       .LASI_SURVEY_VARS,
+      "dm003",
       "dm004_month", "dm004_year",
       "dm005",
       "dm006",
@@ -20,16 +24,20 @@ LASI_DOMAINS <- list(
       "dm010",
       "dm012",
       "dm013",
+      "dm021",
       "mpce_quintile",
       "living_arrangements"
     ),
-    decode_vars = c("dm008", "dm010", "dm013", "mpce_quintile")
+    decode_vars = c("dm003", "dm008", "dm010", "dm013", "dm021", "mpce_quintile")
   ),
   chronic_conditions = list(
     view = "individual",
+    decode_table = "individual",
+    category = "Chronic & acute health",
+    description = "Self-reported physician-diagnosed hypertension, diabetes, cancer, lung disease, heart disease, stroke, bone/joint disease, neurological/psychiatric problems, and high cholesterol.",
     vars = c(
       .LASI_SURVEY_VARS,
-      "dm005",
+      "dm003", "dm005",
       "ht002",
       "ht003",
       "ht004",
@@ -47,6 +55,9 @@ LASI_DOMAINS <- list(
   ),
   acute_conditions = list(
     view = "individual",
+    decode_table = "individual",
+    category = "Chronic & acute health",
+    description = "Endemic, vector-borne, water-borne, and infectious illnesses in the past 2 years.",
     vars = c(
       .LASI_SURVEY_VARS,
       "dm005",
@@ -68,9 +79,12 @@ LASI_DOMAINS <- list(
   ),
   physical_health = list(
     view = "individual",
+    decode_table = "individual",
+    category = "Functional & physical health",
+    description = "Physical/mental impairments and Activities of Daily Living (ADL, ht401-ht406) / Instrumental ADL (IADL, ht407-ht413) limitations.",
     vars = c(
       .LASI_SURVEY_VARS,
-      "dm005",
+      "dm003", "dm005",
       "ht301",
       "ht302",
       "ht303",
@@ -100,6 +114,9 @@ LASI_DOMAINS <- list(
   ),
   cognitive_health = list(
     view = "individual",
+    decode_table = "individual",
+    category = "Mental & cognitive health",
+    description = "Word recall, orientation, arithmetic, numeracy, and executive function scores.",
     vars = c(
       .LASI_SURVEY_VARS,
       "dm005",
@@ -125,6 +142,9 @@ LASI_DOMAINS <- list(
   ),
   mental_health = list(
     view = "individual",
+    decode_table = "individual",
+    category = "Mental & cognitive health",
+    description = "CES-D depressive symptom items (fs701-fs710).",
     vars = c(
       .LASI_SURVEY_VARS,
       "dm005",
@@ -146,6 +166,9 @@ LASI_DOMAINS <- list(
   ),
   reproductive_health = list(
     view = "individual",
+    decode_table = "individual",
+    category = "Chronic & acute health",
+    description = "Fertility history, reproductive health problems, and women's health screening.",
     vars = c(
       .LASI_SURVEY_VARS,
       "dm005",
@@ -160,9 +183,12 @@ LASI_DOMAINS <- list(
   ),
   biomarkers = list(
     view = "individual_biomarker",
+    decode_table = "biomarker",
+    category = "Biomarkers & direct health exams",
+    description = "Measured height, weight, waist/hip circumference, blood pressure (3 readings + average), and grip strength.",
     vars = c(
       .LASI_SURVEY_VARS,
-      "dm005",
+      "dm003", "dm005",
       "bm067",
       "bm071",
       "bm076",
@@ -186,9 +212,12 @@ LASI_DOMAINS <- list(
   ),
   healthcare_utilization = list(
     view = "individual",
+    decode_table = "individual",
+    category = "Health care & insurance",
+    description = "Health insurance coverage (hc102), inpatient hospitalizations (hc202), outpatient consultations (hc302), and facility types.",
     vars = c(
       .LASI_SURVEY_VARS,
-      "dm005",
+      "dm003", "dm005",
       "hc002",
       "hc003",
       "hc102",
@@ -204,9 +233,12 @@ LASI_DOMAINS <- list(
   ),
   work_retirement = list(
     view = "individual",
+    decode_table = "individual",
+    category = "Work, retirement & pension",
+    description = "Lifetime work history (we001), current employment (we004), organized-sector retirement (we402), and pensions.",
     vars = c(
       .LASI_SURVEY_VARS,
-      "dm005",
+      "dm003", "dm005",
       "we001",
       "we004",
       "we005",
@@ -221,6 +253,9 @@ LASI_DOMAINS <- list(
   ),
   dbs = list(
     view = "individual_dbs",
+    decode_table = "dbs",
+    category = "Biomarkers & direct health exams",
+    description = "Dried blood spot (DBS) laboratory assays: haemoglobin, HbA1c, and high-sensitivity CRP.",
     vars = c(
       c(.LASI_ID_VARS, "statedbsweight", "indiadbsweight"),
       "dm005",
@@ -232,6 +267,9 @@ LASI_DOMAINS <- list(
   ),
   spirometry = list(
     view = "individual_spirometry",
+    decode_table = "spirometry",
+    category = "Biomarkers & direct health exams",
+    description = "Lung function spirometry (FVC, FEV1, PEF, GLI 2012 predicted values and z-scores).",
     vars = c(
       c(.LASI_ID_VARS, "statespiroweight", "indiaspiroweight"),
       "dm005",
@@ -262,15 +300,46 @@ LASI_DOMAINS <- list(
 
 #' List available research domains
 #'
-#' @return Character vector of domain names.
+#' @param details If `TRUE`, return a structured metadata tibble (same as
+#'   [lasi_domain_info()]). Default `FALSE` returns a character vector of
+#'   domain names.
+#' @return Character vector of domain names, or a tibble when `details = TRUE`.
+#' @seealso [lasi_domain_info()], [lasi_domain()]
 #' @export
 #'
 #' @examples
-#' \dontrun{
 #' lasi_domains()
-#' }
-lasi_domains <- function() {
+#' lasi_domains(details = TRUE)
+lasi_domains <- function(details = FALSE) {
+  if (isTRUE(details)) {
+    return(lasi_domain_info())
+  }
   names(LASI_DOMAINS)
+}
+
+
+#' Describe all LASI research domains and their backing views
+#'
+#' Returns a categorized catalog of all curated research domains in `lasi`,
+#' showing the topic category, description, backing table/view, and variable
+#' count.
+#'
+#' @return Tibble with columns `domain`, `category`, `description`, `view`,
+#'   `n_vars`.
+#' @seealso [lasi_domains()], [lasi_domain()]
+#' @export
+#'
+#' @examples
+#' lasi_domain_info()
+lasi_domain_info <- function() {
+  nms <- names(LASI_DOMAINS)
+  tibble::tibble(
+    domain = nms,
+    category = unname(vapply(LASI_DOMAINS, function(x) x$category %||% "Other", character(1))),
+    description = unname(vapply(LASI_DOMAINS, function(x) x$description %||% "", character(1))),
+    view = unname(vapply(LASI_DOMAINS, `[[`, character(1), "view")),
+    n_vars = unname(vapply(LASI_DOMAINS, function(x) length(x$vars), integer(1)))
+  )
 }
 
 
@@ -284,7 +353,8 @@ lasi_domains <- function() {
 #' directly to [lasi_svydesign()].
 #'
 #' @param con Connection from [lasi_connect()].
-#' @param domain One of [lasi_domains()].
+#' @param domain One of [lasi_domains()]. Run [lasi_domain_info()] to browse
+#'   domains by category.
 #' @param decode If `TRUE`, collects and decodes factor variables. If `FALSE`,
 #'   returns a lazy `tbl_dbi` with raw numeric codes.
 #'
@@ -301,7 +371,7 @@ lasi_domains <- function() {
 #'   dplyr::collect()
 #' }
 lasi_domain <- function(con, domain, decode = TRUE) {
-  if (!domain %in% names(LASI_DOMAINS)) {
+  if (!is.character(domain) || length(domain) != 1L || is.na(domain) || !domain %in% names(LASI_DOMAINS)) {
     cli::cli_abort(c(
       "x" = "Unknown domain {.val {domain}}.",
       "i" = "Available: {.val {lasi_domains()}}"
@@ -309,10 +379,10 @@ lasi_domain <- function(con, domain, decode = TRUE) {
   }
 
   spec <- LASI_DOMAINS[[domain]]
-
   lazy <- lasi_table(con, spec$view)
+  avail <- .lasi_fields(con, spec$view)
 
-  missing <- setdiff(spec$vars, colnames(lazy))
+  missing <- setdiff(spec$vars, avail)
   if (length(missing) > 0) {
     cli::cli_abort(c(
       "x" = "Domain {.val {domain}} refers to variable{?s} absent from {.val {spec$view}}: {.val {missing}}.",
@@ -325,10 +395,15 @@ lasi_domain <- function(con, domain, decode = TRUE) {
     return(lazy)
   }
 
-  # Collect before decoding to avoid nested CAST/LEFT JOIN subqueries.
   out <- dplyr::collect(lazy)
-  for (v in c("residence", spec$decode_vars)) {
-    out <- lasi_decode(out, con, !!rlang::sym(v), table = "individual")
+  decode_tbl <- spec$decode_table %||% "individual"
+  if ("residence" %in% names(out)) {
+    out <- lasi_decode(out, con, residence, table = "individual")
+  }
+  for (v in spec$decode_vars) {
+    if (v %in% names(out)) {
+      out <- lasi_decode(out, con, !!rlang::sym(v), table = decode_tbl)
+    }
   }
   out
 }

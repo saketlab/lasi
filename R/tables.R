@@ -1,4 +1,5 @@
 .lasi_partition_tbls <- function(con) {
+  .lasi_check_con(con)
   all_tbls <- DBI::dbListTables(con)
   raw <- all_tbls[!grepl("^meta_|^labels\\.", all_tbls)]
   list(
@@ -8,12 +9,21 @@
 }
 
 
-.view_columns <- function(con, view) {
+.lasi_tbl <- function(con, table) {
+  dplyr::tbl(con, dbplyr::sql(sprintf(
+    "SELECT * FROM %s",
+    DBI::dbQuoteIdentifier(con, table)
+  )))
+}
+
+
+.lasi_fields <- function(con, table) {
   tryCatch(
-    DBI::dbGetQuery(con, sprintf("DESCRIBE %s", view))$column_name,
-    error = function(e) {
-      colnames(dplyr::tbl(con, view))
-    }
+    DBI::dbGetQuery(con, sprintf(
+      "DESCRIBE %s",
+      DBI::dbQuoteIdentifier(con, table)
+    ))$column_name,
+    error = function(e) colnames(.lasi_tbl(con, table))
   )
 }
 
@@ -39,6 +49,9 @@
 #'   dplyr::collect()
 #' }
 lasi_table <- function(con, table) {
+  if (!is.character(table) || length(table) != 1L || is.na(table) || !nzchar(table)) {
+    cli::cli_abort("{.arg table} must be a single non-empty string.")
+  }
   tbls <- .lasi_partition_tbls(con)
   if (!table %in% c(tbls$raw, tbls$views)) {
     cli::cli_abort(c(
@@ -47,7 +60,7 @@ lasi_table <- function(con, table) {
       "i" = "Pre-joined views: {.val {tbls$views}}"
     ))
   }
-  dplyr::tbl(con, table)
+  .lasi_tbl(con, table)
 }
 
 

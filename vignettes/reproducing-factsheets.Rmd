@@ -1,0 +1,270 @@
+---
+title: "Reproduce the LASI Wave 1 India Fact Sheet"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Reproduce the LASI Wave 1 India Fact Sheet}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+
+
+The official **LASI Wave 1 (2017-18) India Fact Sheet** (`LASI_W1_Factsheet_INDIA.pdf`,
+published by IIPS) reports 192 weighted key indicators across India by age
+group (`45-59*` vs `60+`), sex (`Male` vs `Female`), residence (`Rural` vs
+`Urban`), and `Total`.
+
+This vignette shows how to:
+
+1. Download the official LASI Wave 1 India Fact Sheet PDF directly from IIPS.
+2. Compute the key demographic, work, chronic disease, functional limitation
+   (ADL/IADL), measured biomarker, and healthcare indicators directly in DuckDB
+   with `lasi_factsheet()`.
+3. Inspect exact definitions with `lasi_explain()`.
+4. Compare microdata estimates against the verbatim published India Fact Sheet
+   benchmarks bundled inside `lasi`.
+
+## 1. Download the official LASI Wave 1 Fact Sheet PDF
+
+No registration or login is required to download the official public IIPS fact
+sheets. Run the bundled script from your terminal or call
+`lasi_download_factsheet()` right inside R:
+
+```sh
+Rscript inst/scripts/download_factsheet.R data-raw/factsheet
+# Add --states to also download the States & Union Territories Fact Sheets PDF:
+Rscript inst/scripts/download_factsheet.R data-raw/factsheet --states
+```
+
+
+``` r
+library(lasi)
+library(dplyr)
+library(ggplot2)
+
+# Download directly inside R (no login needed)
+# lasi_download_factsheet("~/docs/lasi")  # run once interactively to save the official PDF
+
+# View all 8 public IIPS LASI Wave 1 PDFs (fact sheets, questionnaires, reports)
+lasi_document_urls()
+#> # A tibble: 8 × 6
+#>   doc                      category      filename       description url   source
+#>   <chr>                    <chr>         <chr>          <chr>       <chr> <chr> 
+#> 1 factsheet_india          factsheet     LASI_W1_Facts… LASI Wave … http… IIPS  
+#> 2 factsheet_states         factsheet     LASI_W1_Facts… LASI Wave … http… IIPS  
+#> 3 executive_summary        reference     LASI_W1_Execu… LASI Wave … http… IIPS  
+#> 4 report                   reference     LASI_W1_India… LASI Wave … http… IIPS  
+#> 5 biomarker_report         reference     LASI_W1_DBS_B… LASI Wave … http… IIPS  
+#> 6 household_questionnaire  questionnaire LASI_W1_HH_Qu… LASI Wave … http… IIPS  
+#> 7 individual_questionnaire questionnaire LASI_W1_Indiv… LASI Wave … http… IIPS  
+#> 8 community_questionnaire  questionnaire LASI_W1_Commu… LASI Wave … http… IIPS
+```
+
+## 2. Inspect the bundled published India Fact Sheet benchmarks
+
+`lasi` bundles verbatim published values extracted directly from
+`LASI_W1_Factsheet_INDIA.pdf` across all seven published columns (`45-59`,
+`60+`, `Male`, `Female`, `Rural`, `Urban`, and `Total`):
+
+
+``` r
+published <- read.csv(
+  system.file("extdata", "factsheet_published.csv", package = "lasi"),
+  stringsAsFactors = FALSE
+)
+
+head(published, 10)
+#>    indicator         name        by  group published
+#> 1         39     literate age_group  45-59      52.7
+#> 2         39     literate age_group    60+      39.6
+#> 3         39     literate       sex   Male      62.0
+#> 4         39     literate       sex Female      35.5
+#> 5         39     literate residence  Rural      36.5
+#> 6         39     literate residence  Urban      68.4
+#> 7         39     literate     total  Total      46.7
+#> 8         40 no_schooling age_group  45-59      43.6
+#> 9         40 no_schooling age_group    60+      56.5
+#> 10        40 no_schooling       sex   Male      33.8
+#>                         source
+#> 1  LASI_W1_Factsheet_INDIA.pdf
+#> 2  LASI_W1_Factsheet_INDIA.pdf
+#> 3  LASI_W1_Factsheet_INDIA.pdf
+#> 4  LASI_W1_Factsheet_INDIA.pdf
+#> 5  LASI_W1_Factsheet_INDIA.pdf
+#> 6  LASI_W1_Factsheet_INDIA.pdf
+#> 7  LASI_W1_Factsheet_INDIA.pdf
+#> 8  LASI_W1_Factsheet_INDIA.pdf
+#> 9  LASI_W1_Factsheet_INDIA.pdf
+#> 10 LASI_W1_Factsheet_INDIA.pdf
+```
+
+## 3. Browse supported indicators and inspect definitions
+
+`lasi_factsheet_indicators()` lists every indicator implemented in
+`lasi_factsheet()`, grouped by topic (`Demographics`, `Work and retirement`,
+`Chronic diseases`, `Functional health`, `Biomarkers`, and
+`Health care and insurance`). `lasi_explain()` prints the exact variable codes,
+denominator rules, and published India total:
+
+
+``` r
+lasi_factsheet_indicators()
+#> # A tibble: 30 × 8
+#>    indicator name                   topic   label source_view type  status note 
+#>        <int> <chr>                  <chr>   <chr> <chr>       <chr> <chr>  <chr>
+#>  1        39 literate               Demogr… Lite… individual  pct   repro… Atte…
+#>  2        40 no_schooling           Demogr… No s… individual  pct   repro… Neve…
+#>  3        43 school_10plus          Demogr… 10 o… individual  pct   repro… Atte…
+#>  4        44 currently_married      Demogr… Curr… individual  pct   repro… Mari…
+#>  5        45 widowed                Demogr… Wido… individual  pct   repro… Mari…
+#>  6        46 ever_worked            Work a… Ever… individual  pct   repro… Enga…
+#>  7        47 currently_working      Work a… Curr… individual  pct   repro… Curr…
+#>  8        58 officially_retired     Work a… Offi… individual  pct   repro… Offi…
+#>  9        89 cvd_any                Chroni… Self… individual  pct   repro… Ever…
+#> 10        90 hypertension_diagnosed Chroni… Self… individual  pct   repro… Ever…
+#> # ℹ 20 more rows
+lasi_factsheet_indicators(topic = "Biomarkers")
+#> # A tibble: 7 × 8
+#>   indicator name                  topic     label source_view type  status note 
+#>       <int> <chr>                 <chr>     <chr> <chr>       <chr> <chr>  <chr>
+#> 1       158 measured_hypertension Biomarke… Meas… individual… pct   repro… Mean…
+#> 2       169 underweight_bmi       Biomarke… Meas… individual… pct   repro… BMI …
+#> 3       170 overweight_bmi        Biomarke… Meas… individual… pct   repro… WHO …
+#> 4       171 obese_bmi             Biomarke… Meas… individual… pct   repro… WHO …
+#> 5       172 high_risk_waist       Biomarke… High… individual… pct   repro… Wais…
+#> 6       173 high_risk_whr         Biomarke… High… individual… pct   repro… WHR …
+#> 7       174 mean_grip_strength    Biomarke… Mean… individual… mean  close  Aver…
+
+lasi_explain("hypertension_diagnosed")
+#> -- hypertension_diagnosed (LASI Wave 1 Fact Sheet #90) --
+#> Self-reported diagnosed hypertension or high blood pressure (%)
+#> Topic: Chronic diseases | Source view: individual | Weights: indiaindividualweight / stateindividualweight
+#> Numerator:  ht002 == 1
+#> Population: ht002 %in% c(1, 2)
+#> Published India total: 25.8%
+#> Note: Ever diagnosed with hypertension (ht002 == 1).
+lasi_explain("measured_hypertension")
+#> -- measured_hypertension (LASI Wave 1 Fact Sheet #158) --
+#> Measured prevalence of hypertension (SBP >= 140 or DBP >= 90 mmHg) (%)
+#> Topic: Biomarkers | Source view: individual_biomarker | Weights: indiaindividualweight / stateindividualweight
+#> Numerator:  bm017 >= 140 | bm018 >= 90
+#> Population: !is.na(bm017) & !is.na(bm018) & bm017 > 40 & bm017 < 300 & bm018 > 20 & bm018 < 200
+#> Published India total: 30.2%
+#> Note: Mean systolic BP (bm017) >= 140 or mean diastolic BP (bm018) >= 90 mmHg.
+lasi_explain("adl_any")
+#> -- adl_any (LASI Wave 1 Fact Sheet #147) --
+#> Any ADL limitation (%)
+#> Topic: Functional health | Source view: individual | Weights: indiaindividualweight / stateindividualweight
+#> Numerator:  (!is.na(ht401) & ht401 == 1 | !is.na(ht402) & ht402 == 1 | !is.na(ht403) & ht403 == 1 | !is.na(ht404) & ht404 == 1 | !is.na(ht405) & ht405 == 1 | !is.na(ht406) & ht406 == 1)
+#> Population: (!is.na(ht401) & ht401 %in% c(1, 2) | !is.na(ht402) & ht402 %in% c(1, 2) | !is.na(ht403) & ht403 %in% c(1, 2) | !is.na(ht404) & ht404 %in% c(1, 2) | !is.na(ht405) & ht405 %in% c(1, 2) | !is.na(ht406) & ht406 %in% c(1, 2))
+#> Published India total: 15.9%
+#> Note: Difficulty lasting >3 months in any of 6 ADL items (ht401-ht406 == 1).
+```
+
+## 4. Reproduce the India Fact Sheet from LASI microdata
+
+Connect to your built LASI Wave 1 Parquet directory (built once via
+`lasi_setup()` or `lasi_build()`) and run `lasi_factsheet()`:
+
+
+``` r
+con <- lasi_connect("~/data/lasi")
+
+# Compute all supported indicators across Total, Age (45-59 / 60+), Sex, and Residence
+computed <- lasi_factsheet(con, level = "india")
+
+# Inspect live calculation and sample count for a specific indicator
+lasi_explain("measured_hypertension", con = con)
+#> -- measured_hypertension (LASI Wave 1 Fact Sheet #158) --
+#> Measured prevalence of hypertension (SBP >= 140 or DBP >= 90 mmHg) (%)
+#> Topic: Biomarkers | Source view: individual_biomarker | Weights: indiaindividualweight / stateindividualweight
+#> Numerator:  bm017 >= 140 | bm018 >= 90
+#> Population: !is.na(bm017) & !is.na(bm018) & bm017 > 40 & bm017 < 300 & bm018 > 20 & bm018 < 200
+#> Published India total: 30.2%
+#> Computed India total:  30.2% (weighted, n = 66,680)
+#> Note: Mean systolic BP (bm017) >= 140 or mean diastolic BP (bm018) >= 90 mmHg.
+```
+
+You can also compute state-level fact sheet estimates using
+`stateindividualweight`:
+
+
+``` r
+by_state <- lasi_factsheet(
+  con,
+  level = "state",
+  by = "total",
+  indicators = c("hypertension_diagnosed", "diabetes_diagnosed", "measured_hypertension")
+) |>
+  lasi_decode(con, stateid, table = "individual")
+```
+
+## 5. Compare computed values against the published India Fact Sheet
+
+Join your computed DuckDB estimates against the bundled published benchmarks
+across all 7 demographic breakdowns:
+
+
+``` r
+compared <- computed |>
+  inner_join(published, by = c("indicator", "name", "by", "group")) |>
+  mutate(
+    rounded = round(value, 1),
+    diff = round(rounded - published, 2)
+  )
+
+compared |>
+  summarise(
+    comparisons = n(),
+    exact_match_pct = round(100 * mean(abs(diff) < 0.05), 1),
+    within_0.5_pct = round(100 * mean(abs(diff) <= 0.5), 1),
+    within_1.0_pct = round(100 * mean(abs(diff) <= 1.0), 1),
+    median_abs_diff = median(abs(diff))
+  )
+#> # A tibble: 1 × 5
+#>   comparisons exact_match_pct within_0.5_pct within_1.0_pct median_abs_diff
+#>         <int>           <dbl>          <dbl>          <dbl>           <dbl>
+#> 1         210            64.3             89           96.7               0
+
+# Visual check: computed vs published across all indicators and subgroups
+compared |>
+  filter(name != "mean_grip_strength") |>
+  ggplot(aes(x = published, y = value, colour = by)) +
+  geom_abline(colour = "grey60", linewidth = 0.4) +
+  geom_point(alpha = 0.8, size = 2) +
+  scale_colour_lasi() +
+  labs(
+    x = "Published LASI Wave 1 India Fact Sheet (%)",
+    y = "Calculated from microdata (%)",
+    title = "LASI Wave 1 India Fact Sheet reproduction across subgroups"
+  ) +
+  theme_lasi()
+```
+
+<img src="images/reproducing-factsheets-unnamed-chunk-6-1.png" alt="" width="100%" />
+
+## 6. Key LASI Wave 1 Fact Sheet conventions to watch
+
+- **India vs State weights**: The India Fact Sheet (`LASI_W1_Factsheet_INDIA.pdf`)
+  uses `indiaindividualweight`, whereas State/UT Fact Sheets use
+  `stateindividualweight`. Using unweighted means or the wrong weight shifts
+  national estimates because smaller states are oversampled.
+- **Age 45-59\* group**: In the LASI Fact Sheet, the `45-59*` column includes
+  age-eligible individuals aged 45-59 **and spouses of age-eligible respondents
+  regardless of age** (i.e. everyone with `dm005 < 60`).
+- **Residence codes**: Unlike NFHS (`1 = Urban, 2 = Rural`), LASI codes
+  `residence` as **`1 = Rural`, `2 = Urban`**. Always verify codes with
+  `lasi_val_labels(con, "residence", table = "individual")`.
+- **Chronic conditions vs measured biomarkers**: Self-reported diagnosed
+  hypertension (`ht002 == 1`, India total **25.8%**) comes from `individual`,
+  whereas measured hypertension (`bm017 >= 140 | bm018 >= 90`, India total
+  **30.2%**) comes from the pre-joined `individual_biomarker` view.
+- **Sikkim fieldwork**: Main LASI Wave 1 fieldwork ran April 2017 to December 2018;
+  Sikkim fieldwork completed in 2021 and is included in later IIPS microdata
+  releases (which can introduce ~0.1 percentage point differences vs the
+  initial 2020 fact sheet).
+
+
+``` r
+lasi_disconnect(con)
+```

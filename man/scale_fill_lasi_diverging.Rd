@@ -7,7 +7,8 @@
 scale_fill_lasi_diverging(midpoint = 0, ...)
 }
 \arguments{
-\item{midpoint}{Data value mapped to the neutral colour. Default \code{0}.}
+\item{midpoint}{Data value mapped to the neutral colour (\code{"#F7F7F7"}).
+Default \code{0}.}
 
 \item{...}{Passed to \code{\link[ggplot2:scale_fill_gradient2]{ggplot2::scale_fill_gradient2()}}.}
 }
@@ -16,4 +17,7 @@ A ggplot2 scale.
 }
 \description{
 Diverging fill scale centered at a midpoint
+}
+\seealso{
+\code{\link[=scale_fill_lasi_c]{scale_fill_lasi_c()}}, \link{lasi_palettes}
 }

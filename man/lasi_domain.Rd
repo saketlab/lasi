@@ -9,7 +9,8 @@ lasi_domain(con, domain, decode = TRUE)
 \arguments{
 \item{con}{Connection from \code{\link[=lasi_connect]{lasi_connect()}}.}
 
-\item{domain}{One of \code{\link[=lasi_domains]{lasi_domains()}}.}
+\item{domain}{One of \code{\link[=lasi_domains]{lasi_domains()}}. Run \code{\link[=lasi_domain_info]{lasi_domain_info()}} to browse
+domains by category.}
 
 \item{decode}{If \code{TRUE}, collects and decodes factor variables. If \code{FALSE},
 returns a lazy \code{tbl_dbi} with raw numeric codes.}

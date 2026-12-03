@@ -4,11 +4,39 @@
 \alias{lasi_connect}
 \title{Connect to the LASI data directory}
 \usage{
-lasi_connect(data_dir = getOption("lasi.data_dir"))
+lasi_connect(
+  data_dir = getOption("lasi.data_dir"),
+  memory_limit = getOption("lasi.memory_limit", "1GB"),
+  temp_directory = NULL,
+  threads = getOption("lasi.threads", 4L),
+  read_only = FALSE,
+  sample = c("states_uts", "all", "metro_cities")
+)
 }
 \arguments{
 \item{data_dir}{Directory containing \verb{*.parquet} files and \code{labels.duckdb}.
 Can be set globally via \code{options(lasi.data_dir = "...")}.}
+
+\item{memory_limit}{Optional DuckDB memory cap, e.g. \code{"1GB"} or \code{"4GB"}.
+Default \code{getOption("lasi.memory_limit", "1GB")}.}
+
+\item{temp_directory}{Optional directory for DuckDB temporary spill files.
+Default \code{NULL} uses a per-connection folder inside \code{tempdir()}.}
+
+\item{threads}{Number of DuckDB worker threads. Default
+\code{getOption("lasi.threads", 4L)}.}
+
+\item{read_only}{Reserved for compatibility; \code{labels.duckdb} is always
+attached read-only. Default \code{FALSE}.}
+
+\item{sample}{Which sample subset to expose when Parquet tables contain both
+the national \code{States_and_UTs} release and the overlapping \verb{4_Mega_Cities}
+supplement (Delhi, Kolkata, Mumbai, Chennai): \code{"states_uts"} (default,
+excludes duplicate \code{metro_cities} rows so all 73,396 unique India
+respondents are queried without double-counting or join fan-out),
+\code{"metro_cities"} (only the 4 mega-cities supplement), or \code{"all"}
+(unfiltered). Tables without a \code{source} column or with only one source are
+always exposed in full.}
 }
 \value{
 A \code{DBIConnection} object. Pass to all other \verb{lasi_*} functions.
@@ -16,6 +44,8 @@ A \code{DBIConnection} object. Pass to all other \verb{lasi_*} functions.
 \description{
 Opens a DuckDB in-memory connection and registers each Parquet file as a
 view, then attaches \code{labels.duckdb} as a read-only schema named \code{labels}.
+Configures \code{memory_limit}, spill-to-disk \code{temp_directory}, and \code{threads} so
+queries stay memory-safe on a standard laptop.
 }
 \examples{
 \dontrun{

@@ -1,0 +1,63 @@
+#!/usr/bin/env Rscript
+# Install with: lasi::lasi_install_cli("~/.local/bin")
+
+usage <- function() {
+  cli::cli_h1("lasi: LASI Wave 1 (2017-18) microdata & official IIPS documents")
+  cli::cli_text("{.strong Usage:} {.code lasi <command> [arguments] [options]}")
+  cli::cli_h2("Commands")
+  cli::cli_dl(c(
+    "download <dta_dir>" = "Download/unpack LASI Stata/SPSS archives from approved URL(s) or local .zip.",
+    "build <dta_dir> <out_dir>" = "Convert Stata/SPSS files to Parquet and labels.duckdb.",
+    "setup <dta_dir> <out_dir>" = "Run {.code download}, then {.code build}.",
+    "status <out_dir>" = "Show built tables, row counts, and file sizes.",
+    "factsheet <dest_dir>" = "Download the official LASI Wave 1 India Fact Sheet PDF from IIPS.",
+    "documents <dest_dir>" = "Download official public LASI questionnaires and reports from IIPS."
+  ))
+  cli::cli_h2("Options")
+  cli::cli_dl(c(
+    "--urls=URL1,URL2" = "Approved IIPS/g2aging download URL(s) or local .zip path(s).",
+    "--docs=a,b" = "For {.code documents}: document names from {.code lasi_document_urls()} or {.code all}.",
+    "--states" = "For {.code factsheet}: also download the States and UTs Fact Sheets PDF."
+  ))
+}
+
+parse_args <- function(args) {
+  o <- args[grepl("^--", args)]
+  list(
+    pos = args[!grepl("^--", args)],
+    opt = as.list(stats::setNames(
+      ifelse(grepl("=", o, fixed = TRUE), sub("^--[^=]*=", "", o), "TRUE"),
+      sub("^--([^=]*).*", "\\1", o)
+    ))
+  )
+}
+
+main <- function(args) {
+  a <- parse_args(args)
+  cmd <- a$pos[1]
+  if (is.na(cmd) || cmd %in% c("help", "-h") || "help" %in% names(a$opt)) return(usage())
+  n_dirs <- c(download = 1, build = 2, setup = 2, status = 1, factsheet = 1, documents = 1)[cmd]
+  if (is.na(n_dirs)) cli::cli_abort("Unknown command {.val {cmd}}. Run {.code lasi help}.")
+  if (length(a$pos) < n_dirs + 1) cli::cli_abort("{.code lasi {cmd}} needs {n_dirs} folder{?s}. Run {.code lasi help}.")
+
+  t0 <- Sys.time()
+  cli::cli_h1("lasi {cmd}")
+  if (cmd == "factsheet") {
+    lasi::lasi_download_factsheet(a$pos[2], include_states = "states" %in% names(a$opt))
+  } else if (cmd == "documents") {
+    docs <- a$opt$docs
+    if (!is.null(docs) && docs != "all") docs <- strsplit(docs, ",")[[1]]
+    lasi::lasi_download_documents(a$pos[2], docs = docs)
+  } else {
+    if (cmd %in% c("download", "setup")) lasi::lasi_download(a$pos[2], urls = a$opt$urls)
+    if (cmd %in% c("build", "setup")) lasi::lasi_build(a$pos[2], a$pos[3])
+    if (cmd != "download") lasi::lasi_status(a$pos[n_dirs + 1])
+  }
+  cli::cli_rule()
+  cli::cli_alert_success("Finished in {format(round(Sys.time() - t0, 1))}.")
+}
+
+tryCatch(main(commandArgs(trailingOnly = TRUE)), error = function(e) {
+  cli::cli_alert_danger(conditionMessage(e))
+  quit(status = 1)
+})

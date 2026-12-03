@@ -7,7 +7,8 @@
 scale_fill_lasi(palette = "qualitative", ...)
 }
 \arguments{
-\item{palette}{Name from \link{lasi_palettes} or a character vector of colours.}
+\item{palette}{Name from \link{lasi_palettes} or a character vector of colours.
+Default \code{"qualitative"}.}
 
 \item{...}{Passed to \code{\link[ggplot2:scale_fill_manual]{ggplot2::scale_fill_manual()}}.}
 }
@@ -16,4 +17,7 @@ A ggplot2 scale.
 }
 \description{
 Discrete fill scale for LASI plots
+}
+\seealso{
+\code{\link[=scale_colour_lasi]{scale_colour_lasi()}}, \code{\link[=scale_fill_lasi_c]{scale_fill_lasi_c()}}, \link{lasi_palettes}
 }

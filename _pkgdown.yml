@@ -1,5 +1,8 @@
 url: https://lasi.saketlab.org
 
+development:
+  mode: auto
+
 template:
   bootstrap: 5
   light-switch: true
@@ -16,6 +19,10 @@ template:
     base_font: {google: "Albert Sans"}
     heading_font: {google: "Albert Sans"}
     code_font: {google: "JetBrains Mono"}
+  opengraph:
+    image:
+      src: logo.png
+      alt: "lasi R package hex logo"
   includes:
     in_header: |
       <script>
@@ -27,28 +34,171 @@ template:
           document.documentElement.setAttribute('data-bs-theme', stored);
         })();
       </script>
+      <meta name="keywords" content="LASI, Longitudinal Ageing Study in India, IIPS, India ageing survey, R package, DuckDB, Parquet, 8GB RAM, survey weights, fact sheet reproduction, NFHS crosswalk, health microdata">
+      <meta name="author" content="Saket Choudhary">
+      <meta name="robots" content="index, follow">
+      <meta name="googlebot" content="index, follow">
+      <!-- Google tag (gtag.js) -->
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-FGMST217MF"></script>
+      <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-FGMST217MF');
+      </script>
+      <meta property="og:type" content="website">
+      <meta property="og:site_name" content="lasi">
+      <meta property="og:locale" content="en_US">
+      <meta name="twitter:card" content="summary_large_image">
+      <meta name="twitter:image" content="https://lasi.saketlab.org/logo.png">
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "lasi",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows, macOS, Linux",
+        "license": "https://opensource.org/licenses/MIT",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "description": "R package for laptop-safe (<8GB RAM) queries on Longitudinal Ageing Study in India (LASI) Wave 1 (2017-18) unit-level microdata in Parquet via DuckDB. Downloads approved archives and IIPS fact sheets, configures survey weights, reproduces the India Fact Sheet, and cross-walks indicators to NFHS-1..5.",
+        "author": {
+          "@type": "Person",
+          "name": "Saket Choudhary",
+          "email": "mailto:saketc@iitb.ac.in",
+          "url": "https://saketlab.org",
+          "sameAs": "https://orcid.org/0000-0001-5202-7633"
+        },
+        "url": "https://lasi.saketlab.org",
+        "downloadUrl": "https://github.com/saketlab/lasi",
+        "codeRepository": "https://github.com/saketlab/lasi",
+        "softwareVersion": "0.1.0",
+        "programmingLanguage": "R"
+      }
+      </script>
 
 home:
-  title: "lasi: R package for LASI Wave 1 microdata"
-  description: "Query Longitudinal Ageing Study in India (LASI) Wave 1 unit-level microdata in R via DuckDB and Parquet. Survey weights, variable labels, and 11 curated research domains."
+  title: "lasi - LASI Wave 1 Microdata for R"
+  description: >
+    Query Longitudinal Ageing Study in India (LASI) Wave 1 (2017-18) unit-level
+    microdata on standard laptops (<8GB RAM) via DuckDB and Parquet. Download
+    approved data and official IIPS fact sheets, configure survey weights,
+    reproduce the LASI Wave 1 India Fact Sheet, and cross-walk indicators with
+    NFHS-1 through NFHS-5.
+  links:
+  - text: Browse source code
+    href: https://github.com/saketlab/lasi
+  - text: Report a bug
+    href: https://github.com/saketlab/lasi/issues
 
 navbar:
   structure:
-    left: [intro, reference, articles]
+    left: [reference, articles]
     right: [search, github, lightswitch]
   components:
+    reference:
+      text: Reference
+      href: reference/index.html
+    articles:
+      text: Articles
+      menu:
+      - text: "Getting Started: Sample Design & Survey Weights"
+        href: articles/getting-started.html
+      - text: "Reproduce the LASI Wave 1 India Fact Sheet"
+        href: articles/reproducing-factsheets.html
     github:
-      icon: fa-github
+      icon: fab fa-github fa-lg
       href: https://github.com/saketlab/lasi
       aria-label: GitHub
 
 reference:
-  - title: All functions
-    contents:
-      - has_concept("main")
-      - -has_concept("internal")
+- title: "Setup & Downloads"
+  desc: "Download archives and public IIPS fact sheets, stream Stata/SPSS to Parquet on <8GB RAM laptops, and connect"
+  contents:
+  - lasi_setup
+  - lasi_download
+  - lasi_build
+  - lasi_state
+  - lasi_status
+  - lasi_connect
+  - lasi_disconnect
+  - lasi_document_urls
+  - lasi_download_factsheet
+  - lasi_download_documents
+  - lasi_install_cli
+
+- title: "Data Access"
+  desc: "Query individual tables, pre-joined SQL views, and categorized research domains"
+  contents:
+  - lasi_table
+  - lasi_tables
+  - lasi_views
+  - lasi_domain
+  - lasi_domains
+  - lasi_domain_info
+  - lasi_cross
+
+- title: "Fact Sheet Reproduction & Survey Analysis"
+  desc: "Reproduce LASI Wave 1 India Fact Sheet indicators and run complex survey-weighted estimation"
+  contents:
+  - lasi_factsheet
+  - lasi_factsheet_indicators
+  - lasi_explain
+  - lasi_svydesign
+  - lasi_svyby
+  - lasi_weighted_mean
+
+- title: "Cross-Survey Interoperability (LASI <-> NFHS)"
+  desc: "Discover comparable indicators between LASI Wave 1 and NFHS-1 through NFHS-5"
+  contents:
+  - lasi_nfhs_crosswalk
+
+- title: "Variable Discovery & Labels"
+  desc: "Search variables, decode value labels, and browse interactive codebooks"
+  contents:
+  - lasi_find
+  - lasi_search_vars
+  - lasi_codebook
+  - lasi_render_codebook
+  - lasi_var_label
+  - lasi_val_labels
+  - lasi_decode
+  - lasi_var_manifest
+
+- title: "Utilities & Visualization"
+  desc: "Biomarker helpers, state grouping, and unified ggplot2 themes and palettes"
+  contents:
+  - lasi_age_group
+  - lasi_bmi
+  - lasi_bmi_category
+  - lasi_waist_hip_ratio
+  - lasi_title_case
+  - lasi_by_state
+  - lasi_by_state_residence
+  - lasi_plot_ranked_bar
+  - theme_lasi
+  - theme_lasi_map
+  - lasi_colours
+  - lasi_palettes
+  - scale_fill_lasi
+  - scale_colour_lasi
+  - scale_fill_lasi_c
+  - scale_colour_lasi_c
+  - scale_fill_lasi_diverging
+  - scale_x_percent
+  - scale_y_percent
+
+authors:
+  Saket Choudhary:
+    href: https://github.com/saketkc
 
 footer:
   structure:
     left: developed_by
     right: built_with
+  components:
+    developed_by: "Developed by [Saket Choudhary](https://saketlab.org)"
+    built_with: "Built with [pkgdown](https://pkgdown.r-lib.org/)"

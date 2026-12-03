@@ -1,0 +1,112 @@
+---
+title: "Getting Started: LASI Wave 1 Sample Design and Survey Weights"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting Started: LASI Wave 1 Sample Design and Survey Weights}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  fig.path = "images/getting-started-",
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5,
+  dpi = 150,
+  out.width = "100%",
+  message = FALSE,
+  warning = FALSE
+)
+options(survey.lonely.psu = "adjust", cli.num_colors = 1)
+```
+
+The Longitudinal Ageing Study in India (LASI) Wave 1 (2017-18) is a nationally
+representative survey of **73,396 adults aged 45 years and above (and their
+spouses regardless of age)** across 35 states and union territories of India
+(Sikkim fieldwork completed in 2021).
+
+## 1. Download LASI data and official IIPS documents inside R
+
+IIPS distributes LASI Wave 1 microdata free of charge to registered researchers
+at [iipsindia.ac.in/content/LASI-data](https://www.iipsindia.ac.in/content/LASI-data)
+(and [Gateway to Global Aging Data](https://g2aging.org)). After approval, you
+can download, unpack, and build the DuckDB + Parquet backend right inside R:
+
+```{r load-pkgs, message = FALSE}
+library(lasi)
+library(dplyr)
+```
+
+```{r setup-download, eval = FALSE}
+# One-step download/unpack + build from your approved IIPS URL or local .zip
+lasi_setup(
+  dta_dir    = "~/data/lasi_dta",
+  output_dir = "~/data/lasi",
+  urls       = "https://.../LASI_Wave1_Stata.zip"
+)
+
+# Inspect built tables, row counts, and Parquet sizes
+lasi_status("~/data/lasi")
+
+# Download official public IIPS fact sheet & questionnaires (no login needed)
+lasi_download_factsheet("~/docs/lasi")
+lasi_download_documents("~/docs/lasi")
+```
+
+## 2. Connect, browse domains, and find variables
+
+```{r}
+con <- lasi_connect("~/data/lasi")
+
+# Browse curated domains by topic category
+lasi_domain_info()
+
+# Search variable labels (supports typo-tolerant fuzzy search)
+lasi_find(con, "hypertension")
+lasi_find(con, "diabtes", fuzzy = TRUE)
+
+# Inspect exact value labels
+lasi_val_labels(con, "ht002", table = "individual")
+```
+
+## 3. Complex survey design in LASI
+
+LASI uses a **multistage stratified area probability cluster sampling design**:
+
+- **Cluster / PSU**: `ssuid` (Secondary Sampling Unit).
+- **Strata**: `stateid` x `residence` (Rural = 1, Urban = 2).
+- **Weights**:
+  - `indiaindividualweight` for **all-India** estimates (`weight_level = "india"`).
+  - `stateindividualweight` for **state-specific** estimates (`weight_level = "state"`).
+  - Subsample weights exist for household (`indiahhweight`), DBS (`indiadbsweight`),
+    and spirometry (`indiaspiroweight`).
+
+Every domain from `lasi_domain()` brings these survey design columns along
+automatically:
+
+```{r}
+options(survey.lonely.psu = "adjust")
+
+chronic <- lasi_domain(con, "chronic_conditions", decode = FALSE) |>
+  filter(ht002 %in% c(1, 2)) |>
+  collect() |>
+  mutate(hypertension = as.integer(ht002 == 1))
+
+design <- lasi_svydesign(chronic, weight_level = "india")
+
+# National weighted prevalence
+survey::svymean(~hypertension, design, na.rm = TRUE)
+
+# By residence with 95% confidence intervals
+lasi_svyby(design, ~hypertension, ~residence) |>
+  lasi_decode(con, residence, table = "individual")
+
+# Fast point estimates directly in DuckDB (no collect() needed first)
+lasi_table(con, "individual") |>
+  filter(ht002 %in% c(1, 2)) |>
+  lasi_weighted_mean(hypertension = ht002 == 1, by = "residence", scale = 100)
+
+lasi_disconnect(con)
+```

@@ -13,6 +13,14 @@ lasi_colours
 A named character vector of hex colour codes.
 }
 \description{
-A named character vector of colorblind-safe colours covering common
-demographic groups and categories in LASI analyses.
+A named character vector from the Wong (2011) colorblind-safe palette
+covering common demographic groups, age bands, chronic conditions, and
+MPCE quintiles in LASI analyses.
+}
+\examples{
+lasi_colours["Urban"]
+lasi_colours[c("Poorest", "Richest")]
+}
+\seealso{
+\link{lasi_palettes}, \code{\link[=scale_fill_lasi]{scale_fill_lasi()}}, \code{\link[=scale_colour_lasi]{scale_colour_lasi()}}
 }

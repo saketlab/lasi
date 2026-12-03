@@ -7,9 +7,10 @@
 scale_colour_lasi(palette = "qualitative", ...)
 }
 \arguments{
-\item{palette}{Name from \link{lasi_palettes} or a character vector of colours.}
+\item{palette}{Name from \link{lasi_palettes} or a character vector of colours.
+Default \code{"qualitative"}.}
 
-\item{...}{Passed to \code{\link[ggplot2:scale_colour_manual]{ggplot2::scale_colour_manual()}}.}
+\item{...}{Passed to \code{\link[ggplot2:scale_fill_manual]{ggplot2::scale_fill_manual()}}.}
 }
 \value{
 A ggplot2 scale.

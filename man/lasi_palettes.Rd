@@ -2,7 +2,7 @@
 % Please edit documentation in R/theme.R
 \name{lasi_palettes}
 \alias{lasi_palettes}
-\title{Palettes for LASI visualisations}
+\title{Curated palettes for LASI visualisations}
 \format{
 A named list of character vectors.
 }
@@ -13,5 +13,13 @@ lasi_palettes
 A named list of character vectors of hex colour codes.
 }
 \description{
-Palettes for LASI visualisations
+A named list of character vectors matching the palette family shared across
+\code{nfhs1} through \code{nfhs5} and \code{lasi}.
+}
+\examples{
+lasi_palettes$qualitative
+lasi_palettes$diverging_spectral
+}
+\seealso{
+\link{lasi_colours}, \code{\link[=scale_fill_lasi]{scale_fill_lasi()}}, \code{\link[=scale_fill_lasi_c]{scale_fill_lasi_c()}}
 }

@@ -4,52 +4,53 @@
 \alias{lasi_svydesign}
 \title{Create a survey design from LASI data}
 \usage{
-lasi_svydesign(df, weight_level = c("india", "state"))
+lasi_svydesign(df, weight_level = c("india", "state"), weight = NULL)
 }
 \arguments{
 \item{df}{A collected data frame with columns \code{ssuid}, \code{stateid}, \code{residence},
-and a weight column. Typically the result of \code{\link[=lasi_domain]{lasi_domain()}} or
-\code{\link[=lasi_table]{lasi_table()}} followed by \code{\link[dplyr:collect]{dplyr::collect()}}.}
+and a weight column.}
 
 \item{weight_level}{One of \code{"india"} (default) or \code{"state"}. Determines
-which weight column to use.}
+which weight column to use when \code{weight} is \code{NULL}.}
+
+\item{weight}{Optional explicit weight column name (overrides
+\code{weight_level}).}
 }
 \value{
 A \link[survey:svydesign]{survey::svydesign} object.
 }
 \description{
 Wraps \code{\link[survey:svydesign]{survey::svydesign()}} with the correct configuration for LASI:
-stratified two-stage cluster sampling with PSU IDs nested within strata.
+stratified multistage cluster sampling with PSU IDs (\code{ssuid}) nested within
+\code{stateid} x \code{residence} strata (\code{nest = TRUE}).
 }
 \details{
-The data frame must contain \code{ssuid} (PSU), \code{stateid}, \code{residence}, and a
-weight column. All \code{\link[=lasi_domain]{lasi_domain()}} results include these columns.
+Pass a collected data frame (run \code{\link[dplyr:collect]{dplyr::collect()}} first if you have a lazy
+table from \code{\link[=lasi_table]{lasi_table()}} or \code{\link[=lasi_domain]{lasi_domain()}}).
 \subsection{Design variables}{
 \itemize{
 \item \code{ssuid}: primary sampling unit (Secondary Sampling Unit / PSU).
-\item \code{stateid} x \code{residence}: sampling stratum (constructed as interaction).
+\item \code{stateid} x \code{residence}: sampling stratum.
 \item Weight columns vary by table level:
 \itemize{
-\item Individual: \code{stateindividualweight} / \code{indiaindividualweight}
-\item Household: \code{statehhweight} / \code{indiahhweight}
-\item CV: \code{cv_stateweight} / \code{cv_indiaweight}
-\item DBS: \code{statedbsweight} / \code{indiadbsweight}
-\item Spirometry: \code{statespiroweight} / \code{indiaspiroweight}
+\item Individual: \code{indiaindividualweight} (India) / \code{stateindividualweight} (State)
+\item Household: \code{indiahhweight} / \code{statehhweight}
+\item CV: \code{cv_indiaweight} / \code{cv_stateweight}
+\item DBS: \code{indiadbsweight} / \code{statedbsweight}
+\item Spirometry: \code{indiaspiroweight} / \code{statespiroweight}
 }
 }
-
-\code{nest = TRUE} is required because PSU IDs may restart within each stratum.
 }
 
 \subsection{Lonely PSUs}{
 
-Some LASI strata have only one PSU. This function sets
-\code{options(survey.lonely.psu = "adjust")} so variance estimation does not
-fail on single-PSU strata.
+Some LASI strata have only one PSU. Set
+\code{options(survey.lonely.psu = "adjust")} before estimating variances.
 }
 }
 \examples{
 \dontrun{
+options(survey.lonely.psu = "adjust")
 chronic <- lasi_domain(con, "chronic_conditions", decode = FALSE) |>
   dplyr::filter(!is.na(ht002)) |>
   dplyr::collect()
@@ -57,4 +58,7 @@ chronic <- lasi_domain(con, "chronic_conditions", decode = FALSE) |>
 design <- lasi_svydesign(chronic, weight_level = "india")
 survey::svymean(~ I(ht002 == 1), design, na.rm = TRUE)
 }
+}
+\seealso{
+\code{\link[=lasi_svyby]{lasi_svyby()}}, \code{\link[=lasi_weighted_mean]{lasi_weighted_mean()}}, \code{\link[=lasi_domain]{lasi_domain()}}
 }

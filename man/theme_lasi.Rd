@@ -4,26 +4,29 @@
 \alias{theme_lasi}
 \title{ggplot2 theme for LASI plots}
 \usage{
-theme_lasi(base_size = 12, base_family = "Arial")
+theme_lasi(base_size = 12, base_family = "")
 }
 \arguments{
 \item{base_size}{Base font size in points. Default \code{12}.}
 
-\item{base_family}{Base font family. Default \code{"Arial"}.}
+\item{base_family}{Base font family. Default \code{""}, the default of the
+graphics device.}
 }
 \value{
 A \link[ggplot2:theme]{ggplot2::theme} object.
 }
 \description{
-Built on \code{\link[ggplot2:theme_minimal]{ggplot2::theme_minimal()}}. Left-aligned bold titles, muted
-subtitles and captions, light major gridlines, no minor grid.
+Built on \code{\link[ggplot2:theme_minimal]{ggplot2::theme_minimal()}}, matching the visual style of
+\code{theme_nfhs1()} through \code{theme_nfhs5()}. Left-aligned bold titles, muted
+subtitles and captions, light major gridlines, and no minor gridlines.
 }
 \examples{
-\dontrun{
 library(ggplot2)
 ggplot(mtcars, aes(wt, mpg)) +
   geom_point() +
   labs(title = "Example") +
   theme_lasi()
 }
+\seealso{
+\code{\link[=theme_lasi_map]{theme_lasi_map()}}, \code{\link[=lasi_plot_ranked_bar]{lasi_plot_ranked_bar()}}
 }

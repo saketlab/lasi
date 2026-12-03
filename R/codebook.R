@@ -18,6 +18,7 @@
 #' }
 #' @export
 lasi_codebook <- function(con, table = NULL, browse = interactive()) {
+  .lasi_check_con(con, require_labels = TRUE)
   inner_filter <- if (!is.null(table)) "WHERE table_name = ?" else ""
   outer_filter <- if (!is.null(table)) "WHERE v.table_name = ?" else ""
   params <- if (!is.null(table)) list(table, table) else list()
@@ -33,8 +34,14 @@ lasi_codebook <- function(con, table = NULL, browse = interactive()) {
     LEFT JOIN (
       SELECT table_name, variable,
              COUNT(*) AS n_values,
-             STRING_AGG(CAST(value AS INTEGER) || '=' || label, '; '
-                        ORDER BY value) AS value_labels
+             STRING_AGG(
+               CASE WHEN value = FLOOR(value)
+                    THEN CAST(CAST(value AS BIGINT) AS VARCHAR)
+                    ELSE CAST(value AS VARCHAR)
+               END || '=' || label,
+               '; '
+               ORDER BY value
+             ) AS value_labels
       FROM labels.meta_value_labels
       %s
       GROUP BY table_name, variable
@@ -45,7 +52,7 @@ lasi_codebook <- function(con, table = NULL, browse = interactive()) {
 
   cb <- tibble::as_tibble(DBI::dbGetQuery(con, q, params = params))
 
-  if (browse) .browse_codebook(cb)
+  if (browse && .lasi_can_prompt(interactive_only = TRUE)) .browse_codebook(cb)
   cb
 }
 
@@ -62,6 +69,9 @@ lasi_codebook <- function(con, table = NULL, browse = interactive()) {
 lasi_render_codebook <- function(con, file = "lasi_codebook.html",
                                  table = NULL, open = interactive()) {
   cb <- lasi_codebook(con, table = table, browse = FALSE)
+  esc <- function(x) {
+    gsub(">", "&gt;", gsub("<", "&lt;", gsub("&", "&amp;", x, fixed = TRUE), fixed = TRUE), fixed = TRUE)
+  }
 
   lines <- c(
     "<!DOCTYPE html>",
@@ -90,7 +100,7 @@ lasi_render_codebook <- function(con, file = "lasi_codebook.html",
     rows <- cb[cb$table == tbl, ]
     val_cells <- vapply(rows$value_labels, function(vl) {
       if (nchar(vl) > 0) {
-        items <- strsplit(vl, "; ")[[1]]
+        items <- esc(strsplit(vl, "; ", fixed = TRUE)[[1]])
         paste0(
           "<ul style='margin:0;padding-left:1.2em'>",
           paste0("<li>", items, "</li>", collapse = ""),
@@ -101,10 +111,6 @@ lasi_render_codebook <- function(con, file = "lasi_codebook.html",
       }
     }, character(1))
 
-    esc <- function(x) {
-      gsub(">", "&gt;", gsub("<", "&lt;", gsub("&", "&amp;", x)))
-    }
-
     row_html <- sprintf(
       "<tr><td class='var'>%s</td><td>%s</td><td>%s</td></tr>",
       esc(rows$variable), esc(rows$variable_label), val_cells
@@ -112,7 +118,7 @@ lasi_render_codebook <- function(con, file = "lasi_codebook.html",
 
     lines <- c(
       lines,
-      paste0("<h2>", tbl, "</h2>"),
+      paste0("<h2>", esc(tbl), "</h2>"),
       "<table><tr><th>Variable</th><th>Label</th><th>Values</th></tr>",
       row_html,
       "</table>"
@@ -124,7 +130,7 @@ lasi_render_codebook <- function(con, file = "lasi_codebook.html",
   cli::cli_alert_success(
     "Codebook written to {.path {normalizePath(file)}}"
   )
-  if (open) utils::browseURL(file)
+  if (open && .lasi_can_prompt(interactive_only = TRUE)) utils::browseURL(file)
   invisible(file)
 }
 

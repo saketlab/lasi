@@ -15,3 +15,6 @@ A ggplot2 scale.
 \description{
 Percentage-formatted x axis
 }
+\seealso{
+\code{\link[=scale_y_percent]{scale_y_percent()}}
+}

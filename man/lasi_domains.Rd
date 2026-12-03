@@ -4,16 +4,23 @@
 \alias{lasi_domains}
 \title{List available research domains}
 \usage{
-lasi_domains()
+lasi_domains(details = FALSE)
+}
+\arguments{
+\item{details}{If \code{TRUE}, return a structured metadata tibble (same as
+\code{\link[=lasi_domain_info]{lasi_domain_info()}}). Default \code{FALSE} returns a character vector of
+domain names.}
 }
 \value{
-Character vector of domain names.
+Character vector of domain names, or a tibble when \code{details = TRUE}.
 }
 \description{
 List available research domains
 }
 \examples{
-\dontrun{
 lasi_domains()
+lasi_domains(details = TRUE)
 }
+\seealso{
+\code{\link[=lasi_domain_info]{lasi_domain_info()}}, \code{\link[=lasi_domain]{lasi_domain()}}
 }

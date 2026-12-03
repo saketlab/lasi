@@ -4,24 +4,60 @@
 \alias{lasi_build}
 \title{Build LASI Parquet files and labels database from Stata/SPSS sources}
 \usage{
-lasi_build(dta_root, output_dir, compression = "zstd")
+lasi_build(
+  dta_root,
+  output_dir,
+  compression = "zstd",
+  chunk_size = 50000L,
+  chunk_bytes = 1e+09,
+  memory_limit = "512MB",
+  max_memory = "6GB",
+  temp_directory = file.path(tempdir(), "lasi-build-duckdb"),
+  threads = 2L,
+  tables = NULL,
+  skip_errors = FALSE
+)
 }
 \arguments{
 \item{dta_root}{Path to the LASI data root directory containing
-\verb{Lasi_Wave1_Metro_Cities/} and \verb{Lasi_Wave1_States_and_UTs/} subdirectories.}
+\verb{Lasi_Wave1_Metro_Cities/} and \verb{Lasi_Wave1_States_and_UTs/} subdirectories
+(or a flat directory of LASI \code{.dta}/\code{.sav} files).}
 
 \item{output_dir}{Directory where Parquet files and \code{labels.duckdb} will be
 written. Created if it does not exist.}
 
-\item{compression}{Parquet compression codec. \code{"zstd"} gives the best ratio;
-\code{"snappy"} is faster to read. Default \code{"zstd"}.}
+\item{compression}{Parquet compression codec: \code{"zstd"} (default, smallest)
+or \code{"snappy"} (faster reads).}
+
+\item{chunk_size}{Maximum number of rows per chunk. Automatically reduced on
+wide tables to stay inside \code{chunk_bytes}. Default \code{50000L}.}
+
+\item{chunk_bytes}{Cell budget per chunk (\code{rows * cols * 8}) and Parquet row
+group size. Default \code{1e9} (1GB).}
+
+\item{memory_limit}{DuckDB memory cap during multi-file Parquet combination.
+Default \code{"512MB"}.}
+
+\item{max_memory}{Upper bound on estimated build peak RAM (\verb{0.5GB + 3 * chunk_bytes + memory_limit}). Default \code{"6GB"}, under 8GB RAM. Aborts before reading any data if exceeded.}
+
+\item{temp_directory}{Spill directory for DuckDB during multi-file union.}
+
+\item{threads}{Number of DuckDB worker threads during build. Default \code{2L}.}
+
+\item{tables}{Optional character vector of table names to build (default
+\code{NULL} builds all discovered tables).}
+
+\item{skip_errors}{If \code{TRUE}, warn and skip unreadable files/tables instead
+of aborting. Default \code{FALSE}.}
 }
 \value{
 Invisibly returns \code{output_dir}.
 }
 \description{
-Reads each DTA or SAV file with \code{haven}, writes one Parquet file per table
-via \code{arrow::write_parquet()}, and stores variable/value labels in
-\code{labels.duckdb}. Multiple source files for the same table (Metro Cities +
-States & UTs) are written to temporary Parquets and combined via DuckDB.
+Streams each DTA or SAV file in bounded memory chunks using \code{haven} and
+writes one compressed Parquet file per table via \code{arrow::ParquetFileWriter},
+keeping peak RAM well under 8GB on a standard laptop. Stores variable and
+value labels in \code{labels.duckdb}. When multiple files belong to the same table
+(Metro Cities + States & UTs), combines them out-of-core in DuckDB using
+\code{memory_limit} and \code{temp_directory}.
 }

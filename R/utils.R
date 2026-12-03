@@ -73,6 +73,23 @@ lasi_waist_hip_ratio <- function(waist, hip) {
   waist / hip
 }
 
+#' Capitalize the first letter of each string
+#'
+#' Value labels from [lasi_decode()] may start with a lowercase letter while
+#' [lasi_colours] keys start with a capital letter (`"Urban"`, `"Rural"`).
+#' Matches `nfhs5_title_case()`.
+#'
+#' @param x Character vector.
+#' @return Character vector with a capital first letter in each element.
+#' @export
+#'
+#' @examples
+#' lasi_title_case(c("urban", "rural"))
+lasi_title_case <- function(x) {
+  sub("^(\\w)", "\\U\\1", x, perl = TRUE)
+}
+
+
 #' Group a tbl by state
 #'
 #' Adds `stateid` to the grouping of a lazy or in-memory tbl. Call
@@ -140,4 +157,22 @@ lasi_var_manifest <- function(con, table = NULL) {
   df <- tibble::as_tibble(DBI::dbGetQuery(con, q, params = params))
   df$topic <- .lasi_var_topic(df$variable, df$table_name)
   dplyr::select(df, "table_name", "variable", "variable_label", "topic")
+}
+
+.sql_str <- function(x) gsub("'", "''", x, fixed = TRUE)
+
+.lasi_con_valid <- function(con) {
+  isTRUE(tryCatch(DBI::dbIsValid(con), error = function(e) FALSE))
+}
+
+.lasi_list_raw_files <- function(dir) {
+  files <- list.files(dir, pattern = "\\.(dta|sav)$", ignore.case = TRUE, recursive = TRUE, full.names = TRUE)
+  files[!grepl("pilot", files, ignore.case = TRUE)]
+}
+
+.lasi_duckdb_settings <- function(con, memory_limit, temp_dir, threads) {
+  if (!is.null(memory_limit)) DBI::dbExecute(con, sprintf("SET memory_limit = '%s'", .sql_str(memory_limit)))
+  DBI::dbExecute(con, sprintf("SET temp_directory = '%s'", .sql_str(temp_dir)))
+  if (!is.null(threads)) DBI::dbExecute(con, sprintf("SET threads = %d", as.integer(threads)))
+  invisible(con)
 }

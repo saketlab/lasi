@@ -76,6 +76,8 @@ lasi_val_labels <- function(con, variable, table = NULL, as_vector = FALSE) {
 #' @param variable Unquoted column name to decode.
 #' @param table Table name used to look up the correct value labels.
 #' @param suffix Suffix appended to the new column name. Default `"_label"`.
+#' @param overwrite If `TRUE`, replace an existing `<variable><suffix>` column.
+#'   Default `FALSE`.
 #'
 #' @return `df` with an additional `<variable>_label` column. If `df` was lazy,
 #'   the result is still lazy.
@@ -88,23 +90,33 @@ lasi_val_labels <- function(con, variable, table = NULL, as_vector = FALSE) {
 #'   dplyr::collect()
 #' lasi_decode(ind_small, con, residence, table = "individual")
 #' }
-lasi_decode <- function(df, con, variable, table, suffix = "_label") {
+lasi_decode <- function(df, con, variable, table, suffix = "_label", overwrite = FALSE) {
   var_str <- rlang::as_name(rlang::enquo(variable))
+  cols <- colnames(df)
+  if (!var_str %in% cols) {
+    cli::cli_abort("Column {.code {var_str}} not found in {.arg df}.")
+  }
   new_col <- paste0(var_str, suffix)
+  if (new_col %in% cols) {
+    if (!isTRUE(overwrite)) {
+      cli::cli_abort("Column {.code {new_col}} already exists. Set {.code overwrite = TRUE} to replace it.")
+    }
+    df <- dplyr::select(df, -dplyr::all_of(new_col))
+  }
 
   if (inherits(df, "tbl_lazy")) {
     return(.decode_lazy(df, con, var_str, table, new_col))
   }
 
   lbl_vec <- lasi_val_labels(con, var_str, table = table, as_vector = TRUE)
-  df[[new_col]] <- lbl_vec[as.character(df[[var_str]])]
+  df[[new_col]] <- unname(lbl_vec[as.character(df[[var_str]])])
   df
 }
 
 
 .decode_lazy <- function(lazy_tbl, con, var_str, table, new_col) {
-  labels_tbl <- dplyr::tbl(con, dplyr::sql("SELECT * FROM labels.meta_value_labels")) |>
-    dplyr::filter(.data$variable == var_str, .data$table_name == table) |>
+  labels_tbl <- dplyr::tbl(con, dbplyr::sql("SELECT * FROM labels.meta_value_labels")) |>
+    dplyr::filter(.data$variable == !!var_str, .data$table_name == !!table) |>
     dplyr::select("value", "label") |>
     dplyr::distinct()
 
@@ -114,7 +126,7 @@ lasi_decode <- function(df, con, variable, table, suffix = "_label") {
 
   lazy_tbl <- dplyr::mutate(
     lazy_tbl,
-    !!join_key := dplyr::sql(paste0("CAST(", var_str, " AS DOUBLE)"))
+    !!join_key := dbplyr::sql(paste0("CAST(", DBI::dbQuoteIdentifier(con, var_str), " AS DOUBLE)"))
   )
 
   result <- dplyr::left_join(lazy_tbl, labels_tbl, by = join_key)

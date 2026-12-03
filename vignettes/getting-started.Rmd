@@ -1,0 +1,169 @@
+---
+title: "Getting Started: LASI Wave 1 Sample Design and Survey Weights"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting Started: LASI Wave 1 Sample Design and Survey Weights}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+
+
+The Longitudinal Ageing Study in India (LASI) Wave 1 (2017-18) is a nationally
+representative survey of **73,396 adults aged 45 years and above (and their
+spouses regardless of age)** across 35 states and union territories of India
+(Sikkim fieldwork completed in 2021).
+
+## 1. Download LASI data and official IIPS documents inside R
+
+IIPS distributes LASI Wave 1 microdata free of charge to registered researchers
+at [iipsindia.ac.in/content/LASI-data](https://www.iipsindia.ac.in/content/LASI-data)
+(and [Gateway to Global Aging Data](https://g2aging.org)). After approval, you
+can download, unpack, and build the DuckDB + Parquet backend right inside R:
+
+
+``` r
+library(lasi)
+library(dplyr)
+```
+
+
+``` r
+# One-step download/unpack + build from your approved IIPS URL or local .zip
+lasi_setup(
+  dta_dir    = "~/data/lasi_dta",
+  output_dir = "~/data/lasi",
+  urls       = "https://.../LASI_Wave1_Stata.zip"
+)
+
+# Inspect built tables, row counts, and Parquet sizes
+lasi_status("~/data/lasi")
+
+# Download official public IIPS fact sheet & questionnaires (no login needed)
+lasi_download_factsheet("~/docs/lasi")
+lasi_download_documents("~/docs/lasi")
+```
+
+## 2. Connect, browse domains, and find variables
+
+
+``` r
+con <- lasi_connect("~/data/lasi")
+
+# Browse curated domains by topic category
+lasi_domain_info()
+#> # A tibble: 12 × 5
+#>    domain                 category                      description view  n_vars
+#>    <chr>                  <chr>                         <chr>       <chr>  <int>
+#>  1 demographics           Demographics & socioeconomic  Sex, age, … indi…     22
+#>  2 chronic_conditions     Chronic & acute health        Self-repor… indi…     19
+#>  3 acute_conditions       Chronic & acute health        Endemic, v… indi…     19
+#>  4 physical_health        Functional & physical health  Physical/m… indi…     34
+#>  5 cognitive_health       Mental & cognitive health     Word recal… indi…     26
+#>  6 mental_health          Mental & cognitive health     CES-D depr… indi…     19
+#>  7 reproductive_health    Chronic & acute health        Fertility … indi…     15
+#>  8 biomarkers             Biomarkers & direct health e… Measured h… indi…     28
+#>  9 healthcare_utilization Health care & insurance       Health ins… indi…     20
+#> 10 work_retirement        Work, retirement & pension    Lifetime w… indi…     19
+#> 11 dbs                    Biomarkers & direct health e… Dried bloo… indi…     12
+#> 12 spirometry             Biomarkers & direct health e… Lung funct… indi…     28
+
+# Search variable labels (supports typo-tolerant fuzzy search)
+lasi_find(con, "hypertension")
+#> # A tibble: 16 × 4
+#>    variable     table      variable_label                              join_hint
+#>    <chr>        <chr>      <chr>                                       <chr>    
+#>  1 ee010a       individual Likely to have hypertension                 individu…
+#>  2 fm303        individual Family history of hypertension              individu…
+#>  3 fm303s1      individual Hypertension  1 Father                      individu…
+#>  4 fm303s2      individual Hypertension  2 Mother                      individu…
+#>  5 fm303s3      individual Hypertension  3 Brother                     individu…
+#>  6 fm303s4      individual Hypertension  4 Sister                      individu…
+#>  7 fm303s5      individual Hypertension  5 Children                    individu…
+#>  8 fm303s6      individual Hypertension  6 Grandchildren               individu…
+#>  9 fm303s7      individual Hypertension  7 None                        individu…
+#> 10 ht002        individual Ever diagnosed_hypertension                 individu…
+#> 11 ht002a       individual First person to diagnose hypertension_heal… individu…
+#> 12 ht002a_other individual First person to diagnose hypertension_othe… individu…
+#> 13 ht002b_age   individual Age of diagnosis_hypertension               individu…
+#> 14 ht002b_year  individual Year of diagnosis_hypertension              individu…
+#> 15 ht002c       individual Currently on medication_hypertension        individu…
+#> 16 ht002d       individual Diet restriction_hypertension               individu…
+lasi_find(con, "diabtes", fuzzy = TRUE)
+#> # A tibble: 240 × 5
+#>    variable    table      variable_label                    similarity join_hint
+#>    <chr>       <chr>      <chr>                                  <dbl> <chr>    
+#>  1 ua010a_hp_i community  National programme for preventio…      0.946 househol…
+#>  2 ua010b_hp_i community  National programme for preventio…      0.946 househol…
+#>  3 ee010d      individual Likely to have diabetes                0.946 individu…
+#>  4 fm304       individual Family history of diabetes             0.946 individu…
+#>  5 fm304s1     individual Diabetes 1 Father                      0.946 individu…
+#>  6 fm304s2     individual Diabetes 2 Mother                      0.946 individu…
+#>  7 fm304s3     individual Diabetes 3 Brother                     0.946 individu…
+#>  8 fm304s4     individual Diabetes 4 Sister                      0.946 individu…
+#>  9 fm304s5     individual Diabetes 5 Children                    0.946 individu…
+#> 10 fm304s6     individual Diabetes 6 Grandchildren               0.946 individu…
+#> # ℹ 230 more rows
+
+# Inspect exact value labels
+lasi_val_labels(con, "ht002", table = "individual")
+#> # A tibble: 2 × 2
+#>   value label
+#>   <dbl> <chr>
+#> 1     1 1 Yes
+#> 2     2 2 No
+```
+
+## 3. Complex survey design in LASI
+
+LASI uses a **multistage stratified area probability cluster sampling design**:
+
+- **Cluster / PSU**: `ssuid` (Secondary Sampling Unit).
+- **Strata**: `stateid` x `residence` (Rural = 1, Urban = 2).
+- **Weights**:
+  - `indiaindividualweight` for **all-India** estimates (`weight_level = "india"`).
+  - `stateindividualweight` for **state-specific** estimates (`weight_level = "state"`).
+  - Subsample weights exist for household (`indiahhweight`), DBS (`indiadbsweight`),
+    and spirometry (`indiaspiroweight`).
+
+Every domain from `lasi_domain()` brings these survey design columns along
+automatically:
+
+
+``` r
+options(survey.lonely.psu = "adjust")
+
+chronic <- lasi_domain(con, "chronic_conditions", decode = FALSE) |>
+  filter(ht002 %in% c(1, 2)) |>
+  collect() |>
+  mutate(hypertension = as.integer(ht002 == 1))
+
+design <- lasi_svydesign(chronic, weight_level = "india")
+
+# National weighted prevalence
+survey::svymean(~hypertension, design, na.rm = TRUE)
+#>                 mean     SE
+#> hypertension 0.26428 0.0049
+
+# By residence with 95% confidence intervals
+lasi_svyby(design, ~hypertension, ~residence) |>
+  lasi_decode(con, residence, table = "individual")
+#> # A tibble: 2 × 6
+#>   residence hypertension se_hypertension hypertension_low hypertension_high
+#>       <dbl>        <dbl>           <dbl>            <dbl>             <dbl>
+#> 1         1         22.1           0.410             21.3              22.9
+#> 2         2         35.8           0.933             34.0              37.6
+#> # ℹ 1 more variable: residence_label <chr>
+
+# Fast point estimates directly in DuckDB (no collect() needed first)
+lasi_table(con, "individual") |>
+  filter(ht002 %in% c(1, 2)) |>
+  lasi_weighted_mean(hypertension = ht002 == 1, by = "residence", scale = 100)
+#> # A tibble: 2 × 3
+#>   residence hypertension     n
+#>       <dbl>        <dbl> <dbl>
+#> 1         2         35.8 25874
+#> 2         1         22.1 47329
+
+lasi_disconnect(con)
+```

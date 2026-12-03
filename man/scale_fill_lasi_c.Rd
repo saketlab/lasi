@@ -7,7 +7,8 @@
 scale_fill_lasi_c(palette = "sequential_blue", ...)
 }
 \arguments{
-\item{palette}{Name from \link{lasi_palettes} or a character vector of colours.}
+\item{palette}{Name from \link{lasi_palettes} or a character vector of colours.
+Default \code{"sequential_blue"}.}
 
 \item{...}{Passed to \code{\link[ggplot2:scale_fill_gradientn]{ggplot2::scale_fill_gradientn()}}.}
 }
@@ -16,4 +17,7 @@ A ggplot2 scale.
 }
 \description{
 Continuous fill scale for LASI plots
+}
+\seealso{
+\code{\link[=scale_fill_lasi]{scale_fill_lasi()}}, \code{\link[=scale_colour_lasi_c]{scale_colour_lasi_c()}}, \link{lasi_palettes}
 }

@@ -1,44 +1,61 @@
 .add_join_hint_col <- function(res) {
-  res$join_hint <- vapply(res$table, function(tbl_name) {
+  tbls <- unique(res$table)
+  hint <- vapply(tbls, function(tbl_name) {
     hints <- Filter(function(v) {
       spec <- LASI_JOINS[[v]]
       tbl_name %in% c(spec$left, spec$right)
     }, LASI_VIEW_NAMES)
     if (length(hints) == 0) tbl_name else paste(hints, collapse = ", ")
   }, character(1))
+  res$join_hint <- unname(hint[match(res$table, tbls)])
   res
 }
 
 
+.lasi_labels_available <- function(con) {
+  attr(con, "lasi_labels") %||% tryCatch(
+    {
+      DBI::dbGetQuery(con, "SELECT 1 FROM labels.meta_variable_labels LIMIT 1")
+      TRUE
+    },
+    error = function(e) FALSE
+  )
+}
+
+
 .find_fuzzy <- function(con, keyword, table = NULL, threshold = 0.75) {
-  table_filter <- if (!is.null(table)) "WHERE table_name = ?" else ""
-  params <- if (!is.null(table)) list(keyword, keyword, table) else list(keyword, keyword)
+  if (!.lasi_labels_available(con)) {
+    cli::cli_warn("labels.duckdb not available - run lasi_build() first.")
+    return(tibble::tibble(
+      variable = character(), table = character(),
+      variable_label = character(), similarity = numeric(), join_hint = character()
+    ))
+  }
+
+  table_filter <- if (!is.null(table)) "WHERE m.table_name = ?" else ""
+  params <- if (!is.null(table)) list(keyword, table, threshold) else list(keyword, threshold)
 
   q <- sprintf(
-    "SELECT * FROM (
-       SELECT table_name AS \"table\", variable, variable_label,
+    "WITH kw AS (SELECT lower(?) AS k)
+     SELECT * FROM (
+       SELECT m.table_name AS \"table\", m.variable, m.variable_label,
               GREATEST(
-                jaro_winkler_similarity(lower(variable_label), lower(?)),
-                jaro_winkler_similarity(lower(variable),       lower(?))
+                jaro_winkler_similarity(lower(m.variable_label), kw.k),
+                jaro_winkler_similarity(lower(m.variable),       kw.k),
+                COALESCE((
+                  SELECT MAX(jaro_winkler_similarity(tok, kw.k))
+                  FROM UNNEST(regexp_split_to_array(lower(m.variable_label), '[^a-z0-9]+')) AS u(tok)
+                  WHERE length(tok) > 0
+                ), 0.0)
               ) AS similarity
-       FROM labels.meta_variable_labels
+       FROM labels.meta_variable_labels m, kw
        %s
-     ) WHERE similarity >= %.2f
+     ) WHERE similarity >= ?
      ORDER BY similarity DESC, \"table\", variable",
-    table_filter, threshold
+    table_filter
   )
 
-  res <- tryCatch(
-    tibble::as_tibble(DBI::dbGetQuery(con, q, params = params)),
-    error = function(e) {
-      cli::cli_warn("labels.duckdb not available - run lasi_build() first.")
-      tibble::tibble(
-        table = character(), variable = character(),
-        variable_label = character(), similarity = numeric()
-      )
-    }
-  )
-
+  res <- tibble::as_tibble(DBI::dbGetQuery(con, q, params = params))
   res <- .add_join_hint_col(res)
   res[, c("variable", "table", "variable_label", "similarity", "join_hint")]
 }
@@ -67,6 +84,9 @@
   }
 
   var_tables <- split(rows$table_name, rows$variable)
+  if (length(var_tables) < length(vars_lower)) {
+    return(NULL)
+  }
 
   common <- Reduce(intersect, var_tables)
   if (length(common) >= 1) {
@@ -109,6 +129,13 @@
 #' }
 lasi_find <- function(con, keyword, table = NULL,
                       fuzzy = FALSE, fuzzy_threshold = 0.75) {
+  if (!is.logical(fuzzy) || length(fuzzy) != 1L || is.na(fuzzy)) {
+    cli::cli_abort("{.arg fuzzy} must be {.code TRUE} or {.code FALSE}.")
+  }
+  if (!is.numeric(fuzzy_threshold) || length(fuzzy_threshold) != 1L ||
+    is.na(fuzzy_threshold) || fuzzy_threshold < 0 || fuzzy_threshold > 1) {
+    cli::cli_abort("{.arg fuzzy_threshold} must be a number between 0 and 1.")
+  }
   if (fuzzy) {
     return(.find_fuzzy(con, keyword, table, fuzzy_threshold))
   }
@@ -165,13 +192,13 @@ lasi_cross <- function(con, variables, extra_vars = c("hhid", "stateid", "reside
     ))
   }
 
-  available_cols <- .view_columns(con, view_name)
+  available_cols <- .lasi_fields(con, view_name)
   select_cols <- all_vars[all_vars %in% available_cols]
   missing <- all_vars[!all_vars %in% available_cols]
   if (length(missing) > 0) {
     cli::cli_warn("Variables not found in view {.val {view_name}}: {.val {missing}}")
   }
 
-  dplyr::tbl(con, view_name) |>
+  .lasi_tbl(con, view_name) |>
     dplyr::select(dplyr::all_of(select_cols))
 }

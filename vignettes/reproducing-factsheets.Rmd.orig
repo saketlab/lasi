@@ -1,0 +1,184 @@
+---
+title: "Reproduce the LASI Wave 1 India Fact Sheet"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Reproduce the LASI Wave 1 India Fact Sheet}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  fig.path = "images/reproducing-factsheets-",
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5,
+  dpi = 150,
+  out.width = "100%",
+  message = FALSE,
+  warning = FALSE
+)
+options(survey.lonely.psu = "adjust", cli.num_colors = 1)
+```
+
+The official **LASI Wave 1 (2017-18) India Fact Sheet** (`LASI_W1_Factsheet_INDIA.pdf`,
+published by IIPS) reports 192 weighted key indicators across India by age
+group (`45-59*` vs `60+`), sex (`Male` vs `Female`), residence (`Rural` vs
+`Urban`), and `Total`.
+
+This vignette shows how to:
+
+1. Download the official LASI Wave 1 India Fact Sheet PDF directly from IIPS.
+2. Compute the key demographic, work, chronic disease, functional limitation
+   (ADL/IADL), measured biomarker, and healthcare indicators directly in DuckDB
+   with `lasi_factsheet()`.
+3. Inspect exact definitions with `lasi_explain()`.
+4. Compare microdata estimates against the verbatim published India Fact Sheet
+   benchmarks bundled inside `lasi`.
+
+## 1. Download the official LASI Wave 1 Fact Sheet PDF
+
+No registration or login is required to download the official public IIPS fact
+sheets. Run the bundled script from your terminal or call
+`lasi_download_factsheet()` right inside R:
+
+```sh
+Rscript inst/scripts/download_factsheet.R data-raw/factsheet
+# Add --states to also download the States & Union Territories Fact Sheets PDF:
+Rscript inst/scripts/download_factsheet.R data-raw/factsheet --states
+```
+
+```{r}
+library(lasi)
+library(dplyr)
+library(ggplot2)
+
+# Download directly inside R (no login needed)
+# lasi_download_factsheet("~/docs/lasi")  # run once interactively to save the official PDF
+
+# View all 8 public IIPS LASI Wave 1 PDFs (fact sheets, questionnaires, reports)
+lasi_document_urls()
+```
+
+## 2. Inspect the bundled published India Fact Sheet benchmarks
+
+`lasi` bundles verbatim published values extracted directly from
+`LASI_W1_Factsheet_INDIA.pdf` across all seven published columns (`45-59`,
+`60+`, `Male`, `Female`, `Rural`, `Urban`, and `Total`):
+
+```{r}
+published <- read.csv(
+  system.file("extdata", "factsheet_published.csv", package = "lasi"),
+  stringsAsFactors = FALSE
+)
+
+head(published, 10)
+```
+
+## 3. Browse supported indicators and inspect definitions
+
+`lasi_factsheet_indicators()` lists every indicator implemented in
+`lasi_factsheet()`, grouped by topic (`Demographics`, `Work and retirement`,
+`Chronic diseases`, `Functional health`, `Biomarkers`, and
+`Health care and insurance`). `lasi_explain()` prints the exact variable codes,
+denominator rules, and published India total:
+
+```{r}
+lasi_factsheet_indicators()
+lasi_factsheet_indicators(topic = "Biomarkers")
+
+lasi_explain("hypertension_diagnosed")
+lasi_explain("measured_hypertension")
+lasi_explain("adl_any")
+```
+
+## 4. Reproduce the India Fact Sheet from LASI microdata
+
+Connect to your built LASI Wave 1 Parquet directory (built once via
+`lasi_setup()` or `lasi_build()`) and run `lasi_factsheet()`:
+
+```{r}
+con <- lasi_connect("~/data/lasi")
+
+# Compute all supported indicators across Total, Age (45-59 / 60+), Sex, and Residence
+computed <- lasi_factsheet(con, level = "india")
+
+# Inspect live calculation and sample count for a specific indicator
+lasi_explain("measured_hypertension", con = con)
+```
+
+You can also compute state-level fact sheet estimates using
+`stateindividualweight`:
+
+```{r}
+by_state <- lasi_factsheet(
+  con,
+  level = "state",
+  by = "total",
+  indicators = c("hypertension_diagnosed", "diabetes_diagnosed", "measured_hypertension")
+) |>
+  lasi_decode(con, stateid, table = "individual")
+```
+
+## 5. Compare computed values against the published India Fact Sheet
+
+Join your computed DuckDB estimates against the bundled published benchmarks
+across all 7 demographic breakdowns:
+
+```{r}
+compared <- computed |>
+  inner_join(published, by = c("indicator", "name", "by", "group")) |>
+  mutate(
+    rounded = round(value, 1),
+    diff = round(rounded - published, 2)
+  )
+
+compared |>
+  summarise(
+    comparisons = n(),
+    exact_match_pct = round(100 * mean(abs(diff) < 0.05), 1),
+    within_0.5_pct = round(100 * mean(abs(diff) <= 0.5), 1),
+    within_1.0_pct = round(100 * mean(abs(diff) <= 1.0), 1),
+    median_abs_diff = median(abs(diff))
+  )
+
+# Visual check: computed vs published across all indicators and subgroups
+compared |>
+  filter(name != "mean_grip_strength") |>
+  ggplot(aes(x = published, y = value, colour = by)) +
+  geom_abline(colour = "grey60", linewidth = 0.4) +
+  geom_point(alpha = 0.8, size = 2) +
+  scale_colour_lasi() +
+  labs(
+    x = "Published LASI Wave 1 India Fact Sheet (%)",
+    y = "Calculated from microdata (%)",
+    title = "LASI Wave 1 India Fact Sheet reproduction across subgroups"
+  ) +
+  theme_lasi()
+```
+
+## 6. Key LASI Wave 1 Fact Sheet conventions to watch
+
+- **India vs State weights**: The India Fact Sheet (`LASI_W1_Factsheet_INDIA.pdf`)
+  uses `indiaindividualweight`, whereas State/UT Fact Sheets use
+  `stateindividualweight`. Using unweighted means or the wrong weight shifts
+  national estimates because smaller states are oversampled.
+- **Age 45-59\* group**: In the LASI Fact Sheet, the `45-59*` column includes
+  age-eligible individuals aged 45-59 **and spouses of age-eligible respondents
+  regardless of age** (i.e. everyone with `dm005 < 60`).
+- **Residence codes**: Unlike NFHS (`1 = Urban, 2 = Rural`), LASI codes
+  `residence` as **`1 = Rural`, `2 = Urban`**. Always verify codes with
+  `lasi_val_labels(con, "residence", table = "individual")`.
+- **Chronic conditions vs measured biomarkers**: Self-reported diagnosed
+  hypertension (`ht002 == 1`, India total **25.8%**) comes from `individual`,
+  whereas measured hypertension (`bm017 >= 140 | bm018 >= 90`, India total
+  **30.2%**) comes from the pre-joined `individual_biomarker` view.
+- **Sikkim fieldwork**: Main LASI Wave 1 fieldwork ran April 2017 to December 2018;
+  Sikkim fieldwork completed in 2021 and is included in later IIPS microdata
+  releases (which can introduce ~0.1 percentage point differences vs the
+  initial 2020 fact sheet).
+
+```{r}
+lasi_disconnect(con)
+```
