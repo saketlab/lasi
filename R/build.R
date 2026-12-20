@@ -127,7 +127,7 @@ lasi_build <- function(dta_root,
   }
 
   labels_db <- file.path(output_dir, "labels.duckdb")
-  con <- DBI::dbConnect(duckdb::duckdb(), dbdir = labels_db)
+  con <- DBI::dbConnect(.duckdb_drv(), dbdir = labels_db)
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
 
   .lasi_duckdb_settings(con, memory_limit, normalizePath(temp_directory), threads)

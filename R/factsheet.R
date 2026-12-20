@@ -71,6 +71,12 @@
 utils::globalVariables(unique(unlist(lapply(.lasi_fs_defs(), function(d) c(all.vars(d$value), all.vars(d$pop))))))
 
 
+# "90" is fact sheet number 90
+.lasi_fs_number <- function(x) {
+  if (is.character(x) && length(x) == 1L && grepl("^[0-9]{1,9}$", x)) as.integer(x) else x
+}
+
+
 .lasi_fs_resolve <- function(indicators) {
   meta <- .lasi_fs_meta()
   defs <- .lasi_fs_defs()
@@ -79,7 +85,7 @@ utils::globalVariables(unique(unlist(lapply(.lasi_fs_defs(), function(d) c(all.v
   }
   ids <- integer(length(indicators))
   for (i in seq_along(indicators)) {
-    x <- indicators[[i]]
+    x <- .lasi_fs_number(indicators[[i]])
     if (is.numeric(x)) {
       hit <- meta$indicator[meta$indicator == as.integer(x)]
       if (!length(hit)) cli::cli_abort("Unknown LASI fact sheet indicator number {.val {x}}.")
@@ -112,15 +118,22 @@ utils::globalVariables(unique(unlist(lapply(.lasi_fs_defs(), function(d) c(all.v
 #'   `"Chronic diseases"` or `"Biomarkers"`. Default `NULL` returns all topics.
 #' @param search Optional keyword (case-insensitive) to search across `name`,
 #'   `topic`, and `label`. Default `NULL`.
+#' @param fuzzy If `TRUE`, `search` also matches near-spellings. The best match
+#'   is first.
+#' @param fuzzy_threshold Minimum similarity (0-1) for `fuzzy = TRUE`.
 #' @return A tibble with columns `indicator`, `name`, `topic`, `label`,
-#'   `source_view`, `type`, `status`, `note`.
+#'   `source_view`, `type`, `status`, `note` (plus `similarity` when
+#'   `fuzzy = TRUE`).
 #' @seealso [lasi_factsheet()], [lasi_explain()], [lasi_download_factsheet()]
 #' @examples
 #' lasi_factsheet_indicators()
 #' lasi_factsheet_indicators(topic = "Biomarkers")
 #' lasi_factsheet_indicators(search = "hypertension")
+#' lasi_factsheet_indicators(search = "hypertnsion", fuzzy = TRUE)
 #' @export
-lasi_factsheet_indicators <- function(topic = NULL, search = NULL) {
+lasi_factsheet_indicators <- function(topic = NULL, search = NULL,
+                                      fuzzy = FALSE, fuzzy_threshold = 0.75) {
+  .lasi_check_fuzzy(fuzzy, fuzzy_threshold)
   out <- .lasi_fs_meta()
   if (!is.null(topic)) {
     if (!is.character(topic) || length(topic) != 1L || is.na(topic) || !nzchar(topic)) {
@@ -140,8 +153,14 @@ lasi_factsheet_indicators <- function(topic = NULL, search = NULL) {
     if (!is.character(search) || length(search) != 1L || is.na(search) || !nzchar(search)) {
       cli::cli_abort("{.arg search} must be a single non-empty string.")
     }
-    hay <- paste(out$name, out$topic, out$label)
-    out <- out[grepl(tolower(search), tolower(hay), fixed = TRUE), , drop = FALSE]
+    if (fuzzy) {
+      out$similarity <- .lasi_fuzzy_score(search, out$name, out$label, out$topic)
+      out <- out[out$similarity >= fuzzy_threshold, , drop = FALSE]
+      out <- out[order(-out$similarity, out$indicator), , drop = FALSE]
+    } else {
+      hay <- paste(out$name, out$topic, out$label)
+      out <- out[grepl(tolower(search), tolower(hay), fixed = TRUE), , drop = FALSE]
+    }
   }
   out
 }

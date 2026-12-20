@@ -151,7 +151,7 @@
   if (file.exists(labels_db)) {
     probe <- tryCatch(
       {
-        c0 <- DBI::dbConnect(duckdb::duckdb(), dbdir = labels_db, read_only = TRUE)
+        c0 <- DBI::dbConnect(.duckdb_drv(), dbdir = labels_db, read_only = TRUE)
         on.exit(DBI::dbDisconnect(c0, shutdown = TRUE), add = TRUE)
         lt <- if (DBI::dbExistsTable(c0, "meta_variable_labels")) {
           DBI::dbGetQuery(c0, "SELECT DISTINCT table_name FROM meta_variable_labels")$table_name
@@ -375,30 +375,63 @@ lasi_state <- function(data_dir = getOption("lasi.data_dir"),
 }
 
 
+.state_badge <- function(state, other = "dim") {
+  kind <- if (state %in% c("ready", "complete", "open")) {
+    "ok"
+  } else if (state %in% c("partial", "degraded")) {
+    "warn"
+  } else {
+    other
+  }
+  .lasi_ui_badge(state, kind)
+}
+
 #' @export
 print.lasi_state <- function(x, ...) {
-  cli::cat_line(sprintf(
-    "<lasi_state: %s> (ready = %s, runtime = %s)",
-    x$state, x$ready, x$runtime$mode
+  ready_badge <- .state_badge(if (isTRUE(x$ready)) "ready" else x$state, "warn")
+  cat(
+    .lasi_ui_banner(
+      sprintf("<lasi_state: %s>", x$state),
+      paste0(ready_badge, cli::col_silver(sprintf("   runtime: %s", x$runtime$mode)))
+    ),
+    "\n",
+    sep = ""
+  )
+
+  rows <- c(Auth = paste0(
+    .state_badge(x$auth$state, "warn"),
+    cli::col_silver(sprintf(" (source: %s)", x$auth$source))
   ))
-  cli::cat_line(sprintf("  auth:       %s (source: %s)", x$auth$state, x$auth$source))
+
   if (!identical(x$raw$state, "unchecked")) {
-    cli::cat_line(sprintf(
-      "  raw files:  %s (%d found, %d missing)",
-      x$raw$state, length(x$raw$found_tables), length(x$raw$missing_tables)
-    ))
+    rows["Raw files"] <- paste0(
+      .state_badge(x$raw$state),
+      cli::col_silver(sprintf(" (%d found, %d missing)", length(x$raw$found_tables), length(x$raw$missing_tables)))
+    )
   }
-  cli::cat_line(sprintf(
-    "  built data: %s (%d table(s), labels: %s)",
-    x$built$state, length(x$built$tables), if (x$built$labels_ok) "ok" else "missing"
-  ))
+
+  built_dir_txt <- if (!is.null(x$built$dir)) paste0("  ", .lasi_ui_shorten_home(x$built$dir)) else ""
+  rows["Built data"] <- paste0(
+    .state_badge(x$built$state),
+    cli::col_silver(sprintf(
+      " (%d table(s), labels: %s)%s",
+      length(x$built$tables), if (x$built$labels_ok) "ok" else "missing", built_dir_txt
+    ))
+  )
+
   if (!identical(x$connection$state, "none")) {
-    cli::cat_line(sprintf(
-      "  connection: %s (%d table(s), %d view(s), memory_limit: %s)",
-      x$connection$state, length(x$connection$tables), length(x$connection$views),
-      x$connection$memory_limit %||% "unknown"
-    ))
+    rows["Connection"] <- paste0(
+      .state_badge(x$connection$state, "warn"),
+      cli::col_silver(sprintf(
+        " (%d table(s), %d view(s), memory_limit: %s)",
+        length(x$connection$tables), length(x$connection$views),
+        x$connection$memory_limit %||% "unknown"
+      ))
+    )
   }
-  cli::cat_line(sprintf("  next:       %s", x$next_action))
+
+  rows["Next"] <- x$next_action
+
+  cat(paste(.lasi_ui_kv(names(rows), unname(rows)), collapse = "\n"), "\n", sep = "")
   invisible(x)
 }

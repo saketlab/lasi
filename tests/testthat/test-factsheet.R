@@ -99,3 +99,10 @@ test_that("lasi_factsheet guards multi-item OR conditions against SQL FALSE OR N
   expect_equal(fs$n[fs$name == "adl_any"], 4L)
   expect_equal(fs$value[fs$name == "adl_any"], 25)
 })
+
+test_that("a digit string is a fact sheet number", {
+  expect_identical(.lasi_fs_resolve(c("90", "literate")), .lasi_fs_resolve(list(90, "literate")))
+  expect_identical(lasi_nfhs_crosswalk("158"), lasi_nfhs_crosswalk(158))
+  expect_gt(nrow(lasi_nfhs_crosswalk("158")), 0)
+  expect_error(.lasi_fs_resolve("99999"), "indicator number")
+})

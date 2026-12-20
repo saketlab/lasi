@@ -23,6 +23,17 @@
 }
 
 
+.lasi_check_fuzzy <- function(fuzzy, fuzzy_threshold, call = rlang::caller_env()) {
+  if (!is.logical(fuzzy) || length(fuzzy) != 1L || is.na(fuzzy)) {
+    cli::cli_abort("{.arg fuzzy} must be {.code TRUE} or {.code FALSE}.", call = call)
+  }
+  if (!is.numeric(fuzzy_threshold) || length(fuzzy_threshold) != 1L ||
+    is.na(fuzzy_threshold) || fuzzy_threshold < 0 || fuzzy_threshold > 1) {
+    cli::cli_abort("{.arg fuzzy_threshold} must be a number between 0 and 1.", call = call)
+  }
+}
+
+
 .find_fuzzy <- function(con, keyword, table = NULL, threshold = 0.75) {
   if (!.lasi_labels_available(con)) {
     cli::cli_warn("labels.duckdb not available - run lasi_build() first.")
@@ -129,13 +140,8 @@
 #' }
 lasi_find <- function(con, keyword, table = NULL,
                       fuzzy = FALSE, fuzzy_threshold = 0.75) {
-  if (!is.logical(fuzzy) || length(fuzzy) != 1L || is.na(fuzzy)) {
-    cli::cli_abort("{.arg fuzzy} must be {.code TRUE} or {.code FALSE}.")
-  }
-  if (!is.numeric(fuzzy_threshold) || length(fuzzy_threshold) != 1L ||
-    is.na(fuzzy_threshold) || fuzzy_threshold < 0 || fuzzy_threshold > 1) {
-    cli::cli_abort("{.arg fuzzy_threshold} must be a number between 0 and 1.")
-  }
+  .lasi_check_fuzzy(fuzzy, fuzzy_threshold)
+  if (!is.null(table) && .lasi_labels_available(con)) .lasi_check_label_table(con, table)
   if (fuzzy) {
     return(.find_fuzzy(con, keyword, table, fuzzy_threshold))
   }

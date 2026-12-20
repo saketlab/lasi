@@ -36,3 +36,10 @@ test_that("lasi_find and lasi_cross resolve variables across tables and pre-join
 
   expect_error(lasi_cross(con, "nonexistent_var"), "Could not find")
 })
+
+test_that("lasi_find() rejects an unknown table", {
+  con <- .lasi_test_fixture()
+  expect_error(lasi_find(con, "hypertension", table = "nosuch"), "Unknown table")
+  expect_error(lasi_find(con, "hypertension", table = "nosuch", fuzzy = TRUE), "Unknown table")
+  expect_gt(nrow(suppressMessages(lasi_find(con, "hypertension", table = "individual"))), 0)
+})

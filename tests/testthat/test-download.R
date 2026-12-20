@@ -35,11 +35,3 @@ test_that("lasi_download unpacks local zip archives, checks tables, and resolves
   expect_equal(.lasi_resolve_urls(NULL), zip_path)
   expect_equal(.lasi_resolve_urls("https://example.org/override.zip"), "https://example.org/override.zip")
 })
-
-test_that("lasi_install_cli writes an executable launcher", {
-  dir <- withr::local_tempdir()
-  expect_message(path <- lasi_install_cli(dir), "Installed")
-  expect_true(file.exists(path))
-  expect_error(lasi_install_cli(dir), "overwrite")
-  expect_no_error(suppressMessages(lasi_install_cli(dir, overwrite = TRUE)))
-})

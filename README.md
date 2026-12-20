@@ -6,44 +6,50 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
-R package for querying [LASI](https://www.iipsindia.ac.in/lasi) (Longitudinal Ageing Study in India) Wave 1 (2017-18) unit-level microdata, designed so **all builds and analyses run safely on standard laptops with `<8GB RAM` without blowing up memory**. Downloads approved microdata archives and official public IIPS fact sheets/questionnaires directly inside R, streams Stata/SPSS files in bounded memory chunks to Parquet, queries them out-of-core through DuckDB with variable labels and survey weights built in, maps comparable indicators to NFHS-1 through NFHS-5, and reproduces the LASI Wave 1 India Fact Sheet.
+lasi is an R package for analysis of the unit-level data of the
+[Longitudinal Ageing Study in India](https://www.iipsindia.ac.in/lasi) (LASI),
+Wave 1 (2017-18). LASI interviewed 73,396 adults aged 45 and older and their
+spouses in 35 states and union territories. The package finds variables, decodes
+value labels, sets up the survey design, reproduces the LASI India Fact Sheet, and
+matches LASI indicators to the National Family Health Surveys. Builds and analyses
+run on a laptop with 8 GB of RAM.
 
 ## Installation
 
 ```r
-# install.packages("devtools")
-devtools::install_github("saketlab/lasi")
+# install.packages("pak")
+pak::pak("saketlab/lasi")
 ```
 
-## Get the data & official fact sheets
+## Get the data
 
-IIPS distributes LASI Wave 1 microdata free of charge to registered researchers via [IIPS](https://www.iipsindia.ac.in/content/LASI-data) and [Gateway to Global Aging Data](https://g2aging.org). After approval, download, unpack, and build inside R:
+IIPS gives LASI Wave 1 free of charge to registered researchers. Apply at
+[IIPS](https://www.iipsindia.ac.in/content/LASI-data) or at the
+[Gateway to Global Aging Data](https://g2aging.org). After approval, download,
+unpack and build in one step:
 
 ```r
 library(lasi)
 
-# One-step download/unpack + build to Parquet and labels.duckdb
+# `urls` is the link that IIPS gives you, or the path of a local .zip file
 lasi_setup(
   dta_dir    = "~/data/lasi_dta",
   output_dir = "~/data/lasi",
-  urls       = "https://.../LASI_Wave1_Stata.zip"  # or local .zip path
+  urls       = "https://.../LASI_Wave1_Stata.zip"
 )
 
-# Or build from Stata/SPSS files already extracted on disk:
+# Or build from Stata or SPSS files that are already extracted
 lasi_build(dta_root = "path/to/LASI_data", output_dir = "~/data/lasi")
 
-# Inspect built tables, row counts, and Parquet sizes
+# Show what is built
 lasi_status("~/data/lasi")
-
-# Download the official public LASI Wave 1 India Fact Sheet & questionnaires (no login needed)
-lasi_download_factsheet("~/docs/lasi")
-lasi_download_documents("~/docs/lasi")
 ```
 
-Or run the bundled script to download the official India Fact Sheet PDF:
+The fact sheet and the questionnaires are public and need no login:
 
-```sh
-Rscript inst/scripts/download_factsheet.R data-raw/factsheet
+```r
+lasi_download_factsheet("~/docs/lasi")
+lasi_download_documents("~/docs/lasi")
 ```
 
 ## Quickstart
@@ -82,29 +88,56 @@ lasi_disconnect(con)
 
 Read `vignette("getting-started")` and `vignette("reproducing-factsheets")` for full walkthroughs.
 
-## Cross-survey indicator discovery (LASI <-> NFHS)
+## Command line
 
-Find comparable NFHS-1 through NFHS-5 indicators for any LASI Wave 1 indicator,
-completely offline (filter on `nfhs_name` to go the other way):
+Install the `lasi` command one time from R. The directory must be on your `PATH`:
 
 ```r
-lasi_nfhs_crosswalk()
+lasi::lasi_install_cli("~/.local/bin")
+```
+
+```bash
+# Search. These commands need no microdata
+lasi indicators hypertnsion --fuzzy
+lasi explain measured_hypertension
+lasi crosswalk diabetes
+
+# Unpack and build the archives that IIPS gives you
+lasi setup ~/data/lasi_dta ~/data/lasi --urls=LASI_Wave1_Stata.zip
+lasi status
+
+# Estimate from ~/data/lasi, $LASI_DATA_DIR or --data-dir
+lasi estimate measured_hypertension --by age_group
+lasi estimate measured_hypertension --level state --sort desc --top 10
+lasi summary biomarkers bm006 --by dm003 --weighted
+
+# Export to CSV, TSV, JSON, Parquet or DuckDB
+lasi estimate measured_hypertension --level state --out hypertension.csv
+```
+
+`lasi help` gives all commands and options.
+
+## LASI and other surveys
+
+The crosswalk gives the comparable NFHS-1 to NFHS-5 indicators of a LASI
+indicator, without the microdata:
+
+```r
 lasi_nfhs_crosswalk("measured_hypertension")
-lasi_nfhs_crosswalk("diabetes")
 lasi_nfhs_crosswalk(comparability = "direct")
 ```
 
-## Memory (<8GB RAM)
+[bharatverse](https://bharatverse.saketlab.org) joins lasi with `nfhs1` to `nfhs5` and
+the National Sample Surveys, and estimates comparable indicators from your data.
 
-Every operation in `lasi` fits in under 8GB RAM:
+## Memory
 
-- **Queries (`lasi_connect()`)**: Run lazily in DuckDB with `memory_limit = "1GB"`
-  by default and automatic temporary disk spilling (`temp_directory`), so
-  `lasi_factsheet()`, `lasi_weighted_mean()`, and pre-joined views execute
-  out-of-core without loading full tables into R memory.
-- **Builds (`lasi_build()`)**: Stream wide Stata/SPSS files in bounded memory
-  chunks (`chunk_bytes = 1e9`, `max_memory = "6GB"` guard, explicit `gc()`, and
-  bounded DuckDB `memory_limit = "512MB"` for label metadata).
+- **Queries (`lasi_connect()`)** run lazily in DuckDB with `memory_limit = "1GB"`
+  and spill to `temp_directory`.
+- **Builds (`lasi_build()`)** read the files in chunks (`chunk_bytes = 1e9`) and
+  stop if the estimate exceeds `max_memory = "6GB"`.
+
+## Reference
 
 ### Pre-joined views
 
@@ -131,7 +164,3 @@ LASI uses stratified multistage cluster sampling (`ssuid` nested in `stateid` x 
 | DBS | `statedbsweight` | `indiadbsweight` |
 | Spirometry | `statespiroweight` | `indiaspiroweight` |
 | CV | `cv_stateweight` | `cv_indiaweight` |
-
-## About LASI
-
-The [Longitudinal Ageing Study in India](https://www.iipsindia.ac.in/lasi) is a nationally representative panel survey of adults aged 45 and their spouses, conducted by the International Institute for Population Sciences (IIPS) with support from the National Institute on Aging (NIA). Wave 1 (2017-18) interviewed 73,396 individuals across 35 states and union territories.

@@ -4,7 +4,12 @@
 \alias{lasi_factsheet_indicators}
 \title{List LASI Wave 1 India Fact Sheet indicators supported by \code{lasi_factsheet()}}
 \usage{
-lasi_factsheet_indicators(topic = NULL, search = NULL)
+lasi_factsheet_indicators(
+  topic = NULL,
+  search = NULL,
+  fuzzy = FALSE,
+  fuzzy_threshold = 0.75
+)
 }
 \arguments{
 \item{topic}{Optional topic name (case-insensitive) to filter by, e.g.
@@ -12,10 +17,16 @@ lasi_factsheet_indicators(topic = NULL, search = NULL)
 
 \item{search}{Optional keyword (case-insensitive) to search across \code{name},
 \code{topic}, and \code{label}. Default \code{NULL}.}
+
+\item{fuzzy}{If \code{TRUE}, \code{search} also matches near-spellings. The best match
+is first.}
+
+\item{fuzzy_threshold}{Minimum similarity (0-1) for \code{fuzzy = TRUE}.}
 }
 \value{
 A tibble with columns \code{indicator}, \code{name}, \code{topic}, \code{label},
-\code{source_view}, \code{type}, \code{status}, \code{note}.
+\code{source_view}, \code{type}, \code{status}, \code{note} (plus \code{similarity} when
+\code{fuzzy = TRUE}).
 }
 \description{
 Returns the catalog of LASI Wave 1 (2017-18) India Fact Sheet indicators
@@ -26,6 +37,7 @@ numbers, short names, topics, backing view, and reproduction notes.
 lasi_factsheet_indicators()
 lasi_factsheet_indicators(topic = "Biomarkers")
 lasi_factsheet_indicators(search = "hypertension")
+lasi_factsheet_indicators(search = "hypertnsion", fuzzy = TRUE)
 }
 \seealso{
 \code{\link[=lasi_factsheet]{lasi_factsheet()}}, \code{\link[=lasi_explain]{lasi_explain()}}, \code{\link[=lasi_download_factsheet]{lasi_download_factsheet()}}

@@ -9,6 +9,15 @@
 }
 
 
+.lasi_check_label_table <- function(con, table, call = rlang::caller_env()) {
+  known <- DBI::dbGetQuery(con, "SELECT DISTINCT table_name FROM labels.meta_variable_labels ORDER BY 1")$table_name
+  if (!table %in% known) {
+    cli::cli_abort("Unknown table {.val {table}}. Choose {.or {.val {known}}}.", call = call)
+  }
+  invisible(table)
+}
+
+
 #' Look up the label for a variable
 #'
 #' @param con Connection from [lasi_connect()].

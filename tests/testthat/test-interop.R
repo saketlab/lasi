@@ -1,6 +1,6 @@
-# Contract with bharatversh (registry.csv, health_crosswalk.R, biomarkers.R).
-# Renaming any of these breaks bharatversh silently: it wraps lasi calls in tryCatch.
-test_that("API used by bharatversh is exported with the expected shape", {
+# Contract with bharatverse (R/estimate-lasi.R, R/biomarkers.R, R/connect.R).
+# Renaming any of these breaks bharatverse silently: it wraps lasi calls in tryCatch.
+test_that("API used by bharatverse is exported with the expected shape", {
   ns <- getNamespaceExports("lasi")
   expect_true(all(c(
     "lasi_connect", "lasi_disconnect", "lasi_find", "lasi_table",
@@ -19,9 +19,9 @@ test_that("API used by bharatversh is exported with the expected shape", {
   expect_named(lasi_val_labels(con, "stateid", table = "individual"), c("value", "label"))
 })
 
-test_that("bundled NFHS crosswalk matches bharatversh's copy", {
-  skip_if_not_installed("bharatversh")
-  theirs <- system.file("extdata", "nfhs_lasi_crosswalk.csv", package = "bharatversh")
+test_that("bundled NFHS crosswalk matches bharatverse's copy", {
+  skip_if_not_installed("bharatverse")
+  theirs <- system.file("extdata", "nfhs_lasi_crosswalk.csv", package = "bharatverse")
   skip_if(!nzchar(theirs))
   ours <- system.file("extdata", "nfhs_lasi_crosswalk.csv", package = "lasi")
   expect_identical(tools::md5sum(ours)[[1]], tools::md5sum(theirs)[[1]])

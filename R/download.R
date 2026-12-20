@@ -259,7 +259,7 @@ lasi_download <- function(dest, urls = NULL, overwrite = FALSE) {
       on.exit(unlink(tmp), add = TRUE)
       cli::cli_inform("Downloading archive {i}/{length(sources)} from {.url {src}}...")
       status <- tryCatch(
-        utils::download.file(src, tmp, mode = "wb", quiet = TRUE),
+        utils::download.file(src, tmp, mode = "wb", quiet = !.lasi_can_prompt()),
         error = function(e) {
           cli::cli_abort("Download failed for {.url {src}}: {conditionMessage(e)}")
         }
@@ -374,31 +374,4 @@ lasi_status <- function(data_dir = getOption("lasi.data_dir"), quiet = FALSE) {
     }
   }
   out
-}
-
-
-#' Install the `lasi` command-line tool
-#'
-#' Copies the bundled `lasi` CLI launcher into `dir` (for example
-#' `"~/.local/bin"`).
-#'
-#' @param dir Target directory on your `PATH`. Default `"~/.local/bin"`.
-#' @param overwrite If `TRUE`, replace an existing launcher. Default `FALSE`.
-#' @return Path to the installed executable, invisibly.
-#' @export
-lasi_install_cli <- function(dir = "~/.local/bin", overwrite = FALSE) {
-  src <- system.file("bin", "lasi", package = "lasi")
-  if (!nzchar(src) || !file.exists(src)) {
-    cli::cli_abort("Bundled CLI script {.file inst/bin/lasi} not found.")
-  }
-  dir <- path.expand(dir)
-  dir.create(dir, recursive = TRUE, showWarnings = FALSE)
-  dest <- file.path(dir, "lasi")
-  if (file.exists(dest) && !overwrite) {
-    cli::cli_abort("{.path {dest}} already exists. Set {.code overwrite = TRUE} to replace it.")
-  }
-  file.copy(src, dest, overwrite = TRUE)
-  Sys.chmod(dest, "755")
-  cli::cli_alert_success("Installed {.code lasi} CLI to {.path {dest}}.")
-  invisible(dest)
 }

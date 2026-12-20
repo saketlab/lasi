@@ -71,6 +71,7 @@ lasi_nfhs_crosswalk <- function(indicator = NULL,
   }
 
   if (!is.null(indicator)) {
+    indicator <- .lasi_fs_number(indicator)
     if (is.numeric(indicator)) {
       if (anyNA(indicator)) cli::cli_abort("{.arg indicator} must not contain {.code NA}.")
       ids <- as.integer(indicator)

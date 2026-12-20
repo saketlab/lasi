@@ -46,4 +46,3 @@ if (length(failed)) {
   quit(status = 1)
 }
 message("Done.")
-

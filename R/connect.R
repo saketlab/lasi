@@ -80,7 +80,7 @@ lasi_connect <- function(data_dir = getOption("lasi.data_dir"),
     cli::cli_abort("No .parquet files found in {.path {data_dir}}. Run {.fn lasi_build} first.")
   }
 
-  con <- DBI::dbConnect(duckdb::duckdb(), dbdir = ":memory:")
+  con <- DBI::dbConnect(.duckdb_drv(), dbdir = ":memory:")
   ok <- FALSE
   spill_dir <- if (is.null(temp_directory)) {
     d <- tempfile("lasi_spill_")

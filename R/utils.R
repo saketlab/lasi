@@ -176,3 +176,12 @@ lasi_var_manifest <- function(con, table = NULL) {
   if (!is.null(threads)) DBI::dbExecute(con, sprintf("SET threads = %d", as.integer(threads)))
   invisible(con)
 }
+
+# shared_home = FALSE keeps DuckDB out of ~/.duckdb (CRAN policy); older duckdb lacks it
+.duckdb_drv <- function() {
+  if ("shared_home" %in% names(formals(duckdb::duckdb))) {
+    duckdb::duckdb(shared_home = FALSE)
+  } else {
+    duckdb::duckdb()
+  }
+}
